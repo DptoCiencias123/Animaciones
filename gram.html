@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Virtual: Tinción de Gram</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+        }
+
+        .lab-bench {
+            background: linear-gradient(to bottom, #cbd5e1, #94a3b8);
+            border-bottom: 12px solid #334155;
+            min-height: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Estantes y sombras del laboratorio */
+        .lab-bench::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 40px;
+            background: rgba(0,0,0,0.05);
+        }
+
+        .microscope-view {
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            border: 18px solid #0f172a;
+            background-color: #fff;
+            box-shadow: inset 0 0 60px rgba(0,0,0,0.6), 0 0 20px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .pulse {
+            animation: pulse-animation 2s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        .colony {
+            border-radius: 50%;
+            position: absolute;
+            transition: all 1s ease-out;
+        }
+
+        .material-tag {
+            background: #f1f5f9;
+            border-left: 3px solid #3b82f6;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            margin-bottom: 4px;
+            border-radius: 2px;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        /* Animación del asa de siembra */
+        @keyframes streak-anim {
+            0% { transform: rotate(0deg) translate(0, 0); }
+            25% { transform: rotate(-5deg) translate(-20px, 10px); }
+            50% { transform: rotate(5deg) translate(20px, -10px); }
+            75% { transform: rotate(-3deg) translate(-10px, 5px); }
+            100% { transform: rotate(0deg) translate(0, 0); }
+        }
+        .streaking {
+            animation: streak-anim 1s ease-in-out infinite;
+        }
+
+        /* Botellas de tinción */
+        .bottle {
+            width: 35px;
+            height: 60px;
+            border-radius: 4px 4px 2px 2px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .bottle:hover { transform: translateY(-5px); }
+        .bottle::after {
+            content: '';
+            position: absolute;
+            top: -10px; left: 10px; width: 15px; height: 10px;
+            background: #475569; border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+<div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-200">
+    <!-- Header -->
+    <div class="bg-slate-800 text-white p-6 flex justify-between items-center border-b border-slate-700">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Laboratorio Virtual de Microbiología</h1>
+            <p class="text-slate-400 text-sm font-medium">Protocolo de Cultivo y Diferenciación de Gram</p>
+        </div>
+        <div id="step-indicator" class="bg-blue-600 px-6 py-2 rounded-full font-bold text-xs uppercase tracking-widest shadow-lg">
+            Fase 0: Selección
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4">
+        <!-- Sidebar Controls -->
+        <div class="p-6 border-r border-gray-200 bg-slate-50 flex flex-col gap-6">
+            <div id="instructions" class="bg-blue-50 border-l-4 border-blue-500 p-4 text-blue-900 text-sm shadow-sm">
+                <strong class="block mb-1">Guía del Analista:</strong> 
+                <span id="instruction-text">Selecciona una bacteria para comenzar el estudio clínico.</span>
+            </div>
+
+            <div id="materials-list" class="hidden animate-fade-in">
+                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-tighter mb-2">Inventario de Material Utilizado</h3>
+                <div id="materials-container" class="flex flex-wrap gap-1"></div>
+            </div>
+
+            <div id="controls-container" class="space-y-3">
+                <!-- Step 0: Species Selection -->
+                <div id="controls-0" class="flex flex-col gap-2">
+                    <button onclick="selectSpecies('saureus')" class="bg-white border border-slate-200 hover:border-blue-400 p-3 rounded-xl text-left transition-all hover:shadow-md group">
+                        <span class="block font-bold text-slate-700 group-hover:text-blue-600 italic">Staphylococcus aureus</span>
+                        <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Cocos en racimo</span>
+                    </button>
+                    <button onclick="selectSpecies('ecoli')" class="bg-white border border-slate-200 hover:border-blue-400 p-3 rounded-xl text-left transition-all hover:shadow-md group">
+                        <span class="block font-bold text-slate-700 group-hover:text-blue-600 italic">Escherichia coli</span>
+                        <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Bacilos cortos</span>
+                    </button>
+                    <button onclick="selectSpecies('bsubtilis')" class="bg-white border border-slate-200 hover:border-blue-400 p-3 rounded-xl text-left transition-all hover:shadow-md group">
+                        <span class="block font-bold text-slate-700 group-hover:text-blue-600 italic">Bacillus subtilis</span>
+                        <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Bacilos largos</span>
+                    </button>
+                    <button onclick="selectSpecies('ngonorrhoeae')" class="bg-white border border-slate-200 hover:border-blue-400 p-3 rounded-xl text-left transition-all hover:shadow-md group">
+                        <span class="block font-bold text-slate-700 group-hover:text-blue-600 italic">Neisseria gonorrhoeae</span>
+                        <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Diplococos</span>
+                    </button>
+                </div>
+
+                <!-- Step 1 Controls -->
+                <div id="controls-1" class="hidden flex flex-col gap-2">
+                    <button onclick="streakPlate()" class="bg-blue-600 hover:bg-blue-700 text-white py-4 px-4 rounded-xl font-bold transition shadow-lg flex items-center justify-center gap-2">
+                        <span>🧪 Sembrar Placa</span>
+                    </button>
+                </div>
+
+                <!-- Step 2 Controls -->
+                <div id="controls-2" class="hidden flex flex-col gap-2">
+                    <button onclick="incubate()" class="bg-orange-500 hover:bg-orange-600 text-white py-4 px-4 rounded-xl font-bold transition shadow-lg">
+                        🌡️ Incubar Muestra
+                    </button>
+                </div>
+
+                <!-- Step 3 Controls -->
+                <div id="controls-3" class="hidden flex flex-col gap-2">
+                    <button onclick="prepareSlide()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-bold transition">🔬 Preparar Frotis</button>
+                    <button onclick="heatFix()" id="btn-fix" class="hidden bg-red-500 hover:bg-red-600 text-white py-3 px-4 rounded-xl font-bold transition mt-2">🔥 Fijar con Calor</button>
+                </div>
+
+                <!-- Step 4 Controls -->
+                <div id="controls-4" class="hidden grid grid-cols-1 gap-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="applyStain('violet')" class="bg-indigo-800 text-white p-2 rounded-lg text-[10px] font-bold uppercase">1. Cristal Violeta</button>
+                        <button onclick="applyStain('iodine')" class="bg-amber-800 text-white p-2 rounded-lg text-[10px] font-bold uppercase">2. Lugol</button>
+                        <button onclick="applyStain('alcohol')" class="bg-slate-300 text-slate-800 p-2 rounded-lg text-[10px] font-bold uppercase border border-slate-400">3. Alcohol</button>
+                        <button onclick="applyStain('safranin')" class="bg-rose-500 text-white p-2 rounded-lg text-[10px] font-bold uppercase">4. Safranina</button>
+                    </div>
+                    <button onclick="washSlide()" class="bg-cyan-100 text-cyan-800 p-3 rounded-lg text-xs font-black uppercase border-2 border-cyan-200 hover:bg-cyan-200 flex items-center justify-center gap-2">
+                        💧 Usar Frasco Lavador
+                    </button>
+                </div>
+
+                <!-- Step 5 Controls -->
+                <div id="controls-5" class="hidden flex flex-col gap-2">
+                    <button onclick="viewMicroscope()" class="bg-slate-900 text-white py-4 px-4 rounded-xl font-bold transition shadow-2xl">
+                        👁️ Análisis Microscópico
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-auto pt-6 border-t border-slate-200">
+                <button onclick="resetLab()" class="text-slate-400 hover:text-red-500 text-xs font-bold flex items-center gap-2 transition-colors">
+                    <span>REINICIAR EXPERIMENTO</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Viewport (Lab Bench) -->
+        <div class="lg:col-span-3 lab-bench p-8 flex items-center justify-center relative bg-slate-300">
+            
+            <!-- Static Laboratory Decorations -->
+            <div class="absolute bottom-4 left-6 flex items-end gap-2 opacity-80 pointer-events-none">
+                <!-- Rack of test tubes -->
+                <div class="w-24 h-16 bg-slate-400 rounded-t-lg border-2 border-slate-500 flex justify-around p-1 items-end">
+                   <div class="w-3 h-12 bg-blue-200/50 rounded-full border border-blue-300"></div>
+                   <div class="w-3 h-10 bg-orange-200/50 rounded-full border border-orange-300"></div>
+                   <div class="w-3 h-12 bg-green-200/50 rounded-full border border-green-300"></div>
+                   <div class="w-3 h-11 bg-red-200/50 rounded-full border border-red-300"></div>
+                </div>
+            </div>
+
+            <!-- Material Interactivo: Asa de Siembra -->
+            <div id="inoculation-loop" class="hidden absolute top-1/4 right-20 z-10 transition-all pointer-events-none">
+                <div class="w-1 h-32 bg-slate-500 rounded-full relative">
+                    <div class="absolute -bottom-4 -left-1.5 w-4 h-4 rounded-full border-2 border-slate-400 bg-transparent"></div>
+                    <div class="absolute -top-2 -left-1 w-3 h-8 bg-blue-800 rounded-full"></div>
+                </div>
+                <div class="bg-white/90 text-[10px] font-bold px-2 py-0.5 rounded shadow mt-8">ASA DE SIEMBRA</div>
+            </div>
+
+            <!-- Material Interactivo: Gradilla de Reactivos -->
+            <div id="stain-rack" class="hidden absolute bottom-10 right-10 flex gap-3 p-4 bg-slate-400/50 rounded-xl border-2 border-slate-500/30">
+                <div class="flex flex-col items-center gap-1">
+                    <div class="bottle bg-indigo-900 shadow-inner" id="bot-violet"></div>
+                    <span class="text-[8px] font-bold text-indigo-900">C.V.</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <div class="bottle bg-amber-900 shadow-inner" id="bot-iodine"></div>
+                    <span class="text-[8px] font-bold text-amber-900">LUG</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <div class="bottle bg-slate-100 border border-slate-400 shadow-inner" id="bot-alcohol"></div>
+                    <span class="text-[8px] font-bold text-slate-500">ALC</span>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                    <div class="bottle bg-rose-600 shadow-inner" id="bot-safranin"></div>
+                    <span class="text-[8px] font-bold text-rose-700">SAF</span>
+                </div>
+            </div>
+
+            <!-- Material Interactivo: Frasco Lavador -->
+            <div id="wash-bottle" class="hidden absolute bottom-10 left-1/4 animate-bounce-slow">
+                <svg width="40" height="70" viewBox="0 0 40 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 20C10 14.4772 14.4772 10 20 10V10C25.5228 10 30 14.4772 30 20V60C30 65.5228 25.5228 70 20 70V70C14.4772 70 10 65.5228 10 60V20Z" fill="#E2E8F0" stroke="#94A3B8"/>
+                    <path d="M20 10L25 2" stroke="#94A3B8" stroke-width="2"/>
+                    <rect x="15" y="10" width="10" height="4" fill="#94A3B8"/>
+                </svg>
+                <div class="text-[8px] font-bold text-slate-500 text-center mt-1">H₂O DEST.</div>
+            </div>
+
+            <!-- Petri Dish View -->
+            <div id="petri-container" class="hidden relative group animate-fade-in">
+                <div id="petri-dish" class="w-64 h-64 rounded-full bg-orange-50 border-[6px] border-white shadow-2xl flex items-center justify-center overflow-hidden relative">
+                    <div class="absolute inset-0 opacity-30" style="background: radial-gradient(circle, #fcd34d 0%, transparent 70%);"></div>
+                    <div id="colonies-layer" class="absolute inset-0"></div>
+                    <div id="streak-marks" class="absolute inset-0 opacity-60"></div>
+                </div>
+                <div class="mt-6 text-center">
+                    <span class="bg-white/80 backdrop-blur-sm border border-slate-200 px-4 py-1.5 rounded-full text-xs font-mono font-bold text-slate-600 shadow-sm">
+                        PLACA: <span id="label-species" class="italic text-blue-700">...</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Slide View -->
+            <div id="slide-container" class="hidden flex flex-col items-center gap-12 animate-fade-in">
+                <div id="micro-slide" class="w-96 h-28 bg-white/70 backdrop-blur-md border-2 border-slate-200 shadow-2xl relative rounded-md flex items-center justify-center transition-all">
+                    <div class="absolute left-0 top-0 bottom-0 w-20 bg-slate-200/40 border-r border-slate-300 flex items-center justify-center text-[9px] font-black text-slate-400 rotate-90 tracking-widest">
+                        LAB_ID_GRAM
+                    </div>
+                    <div id="smear" class="w-16 h-16 rounded-full border-2 border-dashed border-slate-300 opacity-20 transition-all duration-700"></div>
+                    <!-- Capa de líquido de tinción -->
+                    <div id="stain-liquid" class="absolute inset-0 opacity-0 pointer-events-none transition-all duration-500 rounded-md"></div>
+                </div>
+                
+                <div id="bunsen-burner" class="hidden flex flex-col items-center">
+                    <div class="w-10 h-16 bg-blue-500/80 rounded-t-full animate-pulse blur-md shadow-[0_0_30px_#3b82f6]"></div>
+                    <div class="w-14 h-20 bg-slate-700 rounded-t-xl relative border-b-4 border-slate-800">
+                        <div class="absolute top-2 left-1/2 -translate-x-1/2 w-4 h-2 bg-slate-500 rounded-full"></div>
+                    </div>
+                    <p class="text-[10px] font-black text-red-600 mt-3 animate-pulse">TEMPERATURA DE FIJACIÓN</p>
+                </div>
+            </div>
+
+            <!-- Microscope Lens View -->
+            <div id="microscope-lens" class="hidden animate-zoom-in">
+                <div class="microscope-view" id="lens-content"></div>
+                <div class="mt-6 text-center space-y-2">
+                    <div class="flex items-center justify-center gap-4">
+                        <span class="text-[10px] font-black text-slate-500 bg-slate-100 px-3 py-1 rounded">OCULAR 10X</span>
+                        <span class="text-[10px] font-black text-slate-500 bg-slate-100 px-3 py-1 rounded">OBJETIVO 100X</span>
+                    </div>
+                    <p class="text-sm text-slate-800 font-black bg-white/90 backdrop-blur-sm border-2 border-slate-200 rounded-full py-2 px-6 inline-block shadow-xl">
+                        VISTA: INMERSIÓN EN ACEITE
+                    </p>
+                </div>
+            </div>
+
+            <!-- Final Report -->
+            <div id="final-report" class="hidden absolute inset-0 bg-slate-900/95 z-50 flex items-center justify-center p-6">
+                <div class="bg-white rounded-2xl max-w-2xl w-full p-10 relative shadow-2xl border-t-8 border-blue-600">
+                    <div class="flex justify-between items-start mb-8">
+                        <div>
+                            <h2 class="text-3xl font-black text-slate-800">Informe de Resultados</h2>
+                            <p class="text-blue-600 font-mono text-xs font-bold mt-1">SISTEMA VIRTUAL DE MICROBIOLOGÍA v2.0</p>
+                        </div>
+                        <button onclick="resetLab()" class="bg-slate-100 p-2 rounded-full hover:bg-red-100 transition-colors">✕</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <div class="space-y-4">
+                            <h3 class="font-black text-slate-400 text-xs uppercase tracking-widest">Diagnóstico Bacteriológico</h3>
+                            <div id="report-gram-box" class="p-6 rounded-2xl text-center shadow-inner border">
+                                <span class="text-2xl font-black" id="report-gram-text">GRAM +</span>
+                            </div>
+                            <p class="text-sm text-slate-600 leading-relaxed font-medium" id="report-desc"></p>
+                        </div>
+                        <div class="space-y-4">
+                            <h3 class="font-black text-slate-400 text-xs uppercase tracking-widest">Trazabilidad de Material</h3>
+                            <div id="report-materials" class="grid grid-cols-1 gap-1">
+                                <!-- Materials -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-10 pt-6 border-t border-slate-100 text-center">
+                        <button onclick="resetLab()" class="bg-blue-600 hover:bg-blue-700 text-white font-black py-3 px-10 rounded-xl transition-all shadow-lg hover:shadow-blue-200">
+                            NUEVA MUESTRA
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="feedback" class="absolute top-6 right-6 bg-white shadow-2xl p-4 rounded-2xl border-l-8 border-blue-500 hidden max-w-xs transform transition-all translate-x-10 opacity-0 z-[60]">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">!</div>
+                    <p id="feedback-text" class="text-xs font-bold text-slate-700"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const speciesData = {
+        saureus: {
+            name: "Staphylococcus aureus",
+            gram: "positive",
+            shape: "cocci",
+            arrangement: "clusters",
+            description: "Bacterias con forma esférica (cocos) teñidas de púrpura intenso. Se agrupan en racimos similares a uvas. Poseen una gruesa capa de peptidoglicano que retiene el complejo cristal violeta-yodo.",
+            colonyColor: "#fbbf24"
+        },
+        ecoli: {
+            name: "Escherichia coli",
+            gram: "negative",
+            shape: "bacilli",
+            arrangement: "single",
+            description: "Bacilos Gram negativos teñidos de rosa/rojo por la safraninina. Tienen una pared celular compleja con membrana externa y poco peptidoglicano, el cual se decolora con el alcohol.",
+            colonyColor: "#fee2e2"
+        },
+        bsubtilis: {
+            name: "Bacillus subtilis",
+            gram: "positive",
+            shape: "bacilli",
+            arrangement: "chains",
+            description: "Grandes bacilos Gram positivos que a menudo aparecen en cadenas. Su color púrpura indica una pared celular robusta típica de organismos Gram+.",
+            colonyColor: "#dcfce7"
+        },
+        ngonorrhoeae: {
+            name: "Neisseria gonorrhoeae",
+            gram: "negative",
+            shape: "cocci",
+            arrangement: "diplococci",
+            description: "Diplococos Gram negativos que aparecen en parejas (formas reniformes). A pesar de ser cocos, su estructura de pared es de tipo Gram negativo.",
+            colonyColor: "#f0f9ff"
+        }
+    };
+
+    let state = {
+        phase: 0,
+        selectedSpecies: null,
+        materialsUsed: new Set(),
+        stainsApplied: { violet: false, iodine: false, alcohol: false, safranin: false },
+        washCount: 0,
+        fixed: false
+    };
+
+    function addMaterial(name) {
+        state.materialsUsed.add(name);
+        updateMaterialsUI();
+    }
+
+    function updateMaterialsUI() {
+        const container = document.getElementById('materials-container');
+        document.getElementById('materials-list').classList.remove('hidden');
+        container.innerHTML = '';
+        state.materialsUsed.forEach(m => {
+            const span = document.createElement('span');
+            span.className = 'material-tag';
+            span.innerText = m;
+            container.appendChild(span);
+        });
+    }
+
+    function showFeedback(text, type = 'info') {
+        const fb = document.getElementById('feedback');
+        const fbt = document.getElementById('feedback-text');
+        fbt.innerText = text;
+        fb.style.borderLeftColor = type === 'success' ? '#10b981' : (type === 'error' ? '#ef4444' : '#3b82f6');
+        fb.classList.remove('hidden');
+        setTimeout(() => fb.classList.add('opacity-100', 'translate-x-0'), 10);
+        setTimeout(() => {
+            fb.classList.remove('opacity-100', 'translate-x-0');
+            setTimeout(() => fb.classList.add('hidden'), 300);
+        }, 2500);
+    }
+
+    function selectSpecies(key) {
+        state.selectedSpecies = speciesData[key];
+        state.phase = 1;
+        
+        document.getElementById('controls-0').classList.add('hidden');
+        document.getElementById('controls-1').classList.remove('hidden');
+        document.getElementById('petri-container').classList.remove('hidden');
+        document.getElementById('inoculation-loop').classList.remove('hidden');
+        document.getElementById('label-species').innerText = state.selectedSpecies.name;
+        document.getElementById('step-indicator').innerText = "Fase 1: Inoculación";
+        document.getElementById('instruction-text').innerText = "Utiliza el asa de siembra esterilizada para inocular la placa de agar nutritivo.";
+        
+        addMaterial("Muestra Biológica");
+        addMaterial("Asa de Siembra");
+        showFeedback(`Analizando: ${state.selectedSpecies.name}`);
+    }
+
+    function streakPlate() {
+        const loop = document.getElementById('inoculation-loop');
+        loop.classList.add('streaking');
+        loop.style.transform = 'translate(-150px, 100px)';
+        
+        setTimeout(() => {
+            const streakLayer = document.getElementById('streak-marks');
+            streakLayer.innerHTML = `
+                <svg viewBox="0 0 100 100" class="w-full h-full">
+                    <path d="M20,50 Q30,20 50,50 T80,50" fill="none" stroke="#fff" stroke-width="0.8" />
+                    <path d="M30,30 Q50,60 70,30" fill="none" stroke="#fff" stroke-width="0.8" />
+                    <path d="M25,70 Q50,40 75,70" fill="none" stroke="#fff" stroke-width="0.8" />
+                </svg>
+            `;
+            
+            loop.classList.remove('streaking');
+            loop.style.transform = 'translate(0,0)';
+            
+            addMaterial("Placa de Petri (Agar)");
+            showFeedback("Siembra por agotamiento realizada.", "success");
+            
+            document.getElementById('controls-1').classList.add('hidden');
+            document.getElementById('controls-2').classList.remove('hidden');
+            document.getElementById('step-indicator').innerText = "Fase 2: Incubación";
+            state.phase = 2;
+        }, 1200);
+    }
+
+    function incubate() {
+        addMaterial("Estufa de Incubación");
+        showFeedback("Incubando a 37°C por 24 horas...");
+        
+        setTimeout(() => {
+            const layer = document.getElementById('colonies-layer');
+            for(let i=0; i<35; i++) {
+                const colony = document.createElement('div');
+                colony.className = 'colony pulse shadow-sm';
+                const size = Math.random() * 8 + 4;
+                colony.style.width = size + 'px';
+                colony.style.height = size + 'px';
+                colony.style.left = (20 + Math.random() * 60) + '%';
+                colony.style.top = (20 + Math.random() * 60) + '%';
+                colony.style.backgroundColor = state.selectedSpecies.colonyColor;
+                layer.appendChild(colony);
+            }
+            
+            document.getElementById('controls-2').classList.add('hidden');
+            document.getElementById('controls-3').classList.remove('hidden');
+            document.getElementById('step-indicator').innerText = "Fase 3: Frotis";
+            document.getElementById('instruction-text').innerText = "Toma una colonia con el asa y espárcela sobre el portaobjetos para crear el frotis.";
+            state.phase = 3;
+        }, 1200);
+    }
+
+    function prepareSlide() {
+        document.getElementById('petri-container').classList.add('hidden');
+        document.getElementById('inoculation-loop').classList.add('hidden');
+        document.getElementById('slide-container').classList.remove('hidden');
+        
+        const smear = document.getElementById('smear');
+        smear.classList.remove('opacity-20');
+        smear.classList.add('opacity-100', 'bg-white/40');
+        
+        addMaterial("Portaobjetos");
+        addMaterial("Agua Destilada");
+        showFeedback("Frotis preparado en el portaobjetos.");
+        document.getElementById('btn-fix').classList.remove('hidden');
+    }
+
+    function heatFix() {
+        const burner = document.getElementById('bunsen-burner');
+        burner.classList.remove('hidden');
+        addMaterial("Mechero Bunsen");
+        
+        setTimeout(() => {
+            state.fixed = true;
+            burner.classList.add('hidden');
+            document.getElementById('controls-3').classList.add('hidden');
+            document.getElementById('controls-4').classList.remove('hidden');
+            document.getElementById('stain-rack').classList.remove('hidden');
+            document.getElementById('wash-bottle').classList.remove('hidden');
+            document.getElementById('step-indicator').innerText = "Fase 4: Tinción";
+            document.getElementById('instruction-text').innerText = "Aplica los reactivos siguiendo el orden del protocolo de Gram.";
+            state.phase = 4;
+            showFeedback("Bacterias fijadas por calor.", "success");
+        }, 1800);
+    }
+
+    function applyStain(stain) {
+        const liquid = document.getElementById('stain-liquid');
+        liquid.style.opacity = '0.85';
+        
+        let color = "";
+        switch(stain) {
+            case 'violet': 
+                color = "#4c1d95"; state.stainsApplied.violet = true; addMaterial("Cristal Violeta"); 
+                showFeedback("Aplicando Cristal Violeta (1 min)..."); break;
+            case 'iodine': 
+                color = "#78350f"; state.stainsApplied.iodine = true; addMaterial("Lugol"); 
+                showFeedback("Aplicando Lugol (1 min)..."); break;
+            case 'alcohol': 
+                color = "rgba(226, 232, 240, 0.4)"; state.stainsApplied.alcohol = true; addMaterial("Alcohol Etílico 96°"); 
+                showFeedback("Decolorando con alcohol (30 seg)..."); break;
+            case 'safranin': 
+                color = "#db2777"; state.stainsApplied.safranin = true; addMaterial("Safranina"); 
+                showFeedback("Aplicando Safranina (1 min)..."); break;
+        }
+        liquid.style.backgroundColor = color;
+    }
+
+    function washSlide() {
+        const washB = document.getElementById('wash-bottle');
+        washB.style.transform = 'translate(150px, -150px) rotate(-45deg)';
+        
+        setTimeout(() => {
+            document.getElementById('stain-liquid').style.opacity = '0';
+            state.washCount++;
+            addMaterial("Frasco Lavador (H2O)");
+            
+            const smear = document.getElementById('smear');
+            let finalColor = "rgba(255,255,255,0.4)";
+            
+            // Lógica de color según estado de tinción y tipo de bacteria
+            if (state.stainsApplied.violet && state.stainsApplied.iodine) {
+                finalColor = "#5b21b6"; // Púrpura
+            }
+            if (state.stainsApplied.alcohol) {
+                if (state.selectedSpecies.gram === 'negative') finalColor = "rgba(255,255,255,0.4)";
+                else finalColor = "#5b21b6";
+            }
+            if (state.stainsApplied.safranin) {
+                if (state.selectedSpecies.gram === 'negative' && state.stainsApplied.alcohol) finalColor = "#e11d48";
+                else if (state.selectedSpecies.gram === 'positive') finalColor = "#5b21b6";
+            }
+
+            smear.style.backgroundColor = finalColor;
+            washB.style.transform = '';
+            
+            if(state.stainsApplied.safranin && state.washCount >= 3) {
+                document.getElementById('controls-5').classList.remove('hidden');
+                document.getElementById('instruction-text').innerText = "Tinción completada. Procede al microscopio para el diagnóstico.";
+            }
+        }, 500);
+    }
+
+    function viewMicroscope() {
+        addMaterial("Microscopio Óptico");
+        addMaterial("Aceite de Inmersión");
+        
+        document.getElementById('slide-container').classList.add('hidden');
+        document.getElementById('stain-rack').classList.add('hidden');
+        document.getElementById('wash-bottle').classList.add('hidden');
+        document.getElementById('microscope-lens').classList.remove('hidden');
+        document.getElementById('controls-4').classList.add('hidden');
+        document.getElementById('controls-5').classList.add('hidden');
+        document.getElementById('step-indicator').innerText = "Fase 5: Diagnóstico";
+
+        const lens = document.getElementById('lens-content');
+        const color = (state.selectedSpecies.gram === 'positive') ? "#4c1d95" : "#be123c";
+        
+        for(let i=0; i<100; i++) {
+            const bac = document.createElement('div');
+            bac.className = 'absolute shadow-sm';
+            bac.style.left = (12 + Math.random() * 76) + '%';
+            bac.style.top = (12 + Math.random() * 76) + '%';
+            bac.style.backgroundColor = color;
+            bac.style.opacity = 0.85;
+            
+            if(state.selectedSpecies.shape === 'cocci') {
+                bac.style.width = '6px';
+                bac.style.height = '6px';
+                bac.style.borderRadius = '50%';
+                if(state.selectedSpecies.arrangement === 'diplococci') {
+                    const twin = bac.cloneNode();
+                    twin.style.left = (parseFloat(bac.style.left) + 0.8) + '%';
+                    lens.appendChild(twin);
+                }
+            } else {
+                bac.style.width = (state.selectedSpecies.name === 'Bacillus subtilis' ? '20px' : '12px');
+                bac.style.height = '5px';
+                bac.style.borderRadius = '3px';
+                bac.style.transform = `rotate(${Math.random() * 360}deg)`;
+            }
+            lens.appendChild(bac);
+        }
+
+        setTimeout(() => {
+            document.getElementById('final-report').classList.remove('hidden');
+            document.getElementById('report-gram-text').innerText = `GRAM ${state.selectedSpecies.gram === 'positive' ? 'POSITIVO (+)' : 'NEGATIVO (-)'}`;
+            document.getElementById('report-gram-box').className = `p-6 rounded-2xl text-center shadow-inner border-2 ${state.selectedSpecies.gram === 'positive' ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`;
+            document.getElementById('report-desc').innerText = state.selectedSpecies.description;
+            
+            const mList = document.getElementById('report-materials');
+            mList.innerHTML = '';
+            state.materialsUsed.forEach(m => {
+                const item = document.createElement('div');
+                item.className = "flex items-center gap-2 text-[11px] font-bold text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100";
+                item.innerHTML = `<span class="text-blue-500">✓</span> ${m}`;
+                mList.appendChild(item);
+            });
+        }, 3500);
+    }
+
+    function resetLab() {
+        location.reload();
+    }
+</script>
+
+</body>
+</html>
