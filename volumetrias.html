@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio de Volumetrías Ácido-Base</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .math-var { font-family: 'Times New Roman', Times, serif; font-style: italic; }
+        
+        /* Bureta y Vaso */
+        .glassware {
+            background: linear-gradient(90deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.1) 100%);
+            border: 1px solid rgba(255,255,255,0.5);
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.3);
+        }
+        
+        .liquid { transition: background-color 0.5s ease, height 0.2s ease; }
+        
+        /* Gota */
+        @keyframes drip {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(200px) scale(0.5); opacity: 0; }
+        }
+        .drop {
+            width: 6px; height: 8px; border-radius: 50%;
+            position: absolute; left: 50%; transform: translateX(-50%);
+            animation: drip 0.5s linear infinite;
+            background-color: rgba(200, 220, 255, 0.8);
+        }
+        .drop.paused { animation: none; opacity: 0; }
+
+        /* Sliders */
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #0ea5e9; margin-top: -6px; cursor: pointer; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: #cbd5e1; border-radius: 2px; }
+
+        /* Gráfica */
+        canvas { width: 100%; height: 100%; }
+        
+        /* Utiles */
+        .step-active { border-left: 3px solid #10b981; padding-left: 8px; background-color: rgba(16, 185, 129, 0.05); }
+        .step-inactive { opacity: 0.5; pointer-events: none; }
+        .step-done { border-left: 3px solid #64748b; padding-left: 8px; opacity: 0.7; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 h-screen flex flex-col overflow-hidden font-sans">
+
+    <!-- CABECERA -->
+    <div class="px-6 py-3 bg-slate-800 border-b border-slate-700 flex justify-between items-center shrink-0">
+        <div>
+            <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                <svg class="w-6 h-6 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                </svg>
+                Laboratorio de Volumetrías
+            </h1>
+            <p class="text-xs text-slate-400">Valoración Ácido-Base. <span class="math-var">N_a · V_a = N_b · V_b</span></p>
+        </div>
+        
+        <div class="flex bg-slate-700 p-1 rounded-lg gap-2">
+            <button onclick="setMode('lab')" id="btn-lab" class="px-4 py-1 rounded text-xs font-bold bg-slate-600 text-white shadow">Laboratorio Libre</button>
+            <button onclick="setMode('experiment')" id="btn-exp" class="px-4 py-1 rounded text-xs font-bold text-slate-400 hover:text-white">Reto Experimental</button>
+            <button onclick="setMode('quiz')" id="btn-quiz" class="px-4 py-1 rounded text-xs font-bold text-slate-400 hover:text-white">Reto Cálculos</button>
+        </div>
+    </div>
+
+    <!-- CONTENIDO -->
+    <div class="flex flex-row grow overflow-hidden">
+        
+        <!-- PANEL IZQUIERDO: CONTROLES -->
+        <div class="w-1/3 bg-slate-800 border-r border-slate-700 p-4 flex flex-col gap-4 overflow-y-auto">
+            
+            <!-- MODO LABORATORIO LIBRE -->
+            <div id="panel-lab" class="flex flex-col gap-4">
+                
+                <!-- Selector de Tipo de Valoración -->
+                <div class="bg-slate-700/50 p-2 rounded flex text-xs font-bold text-slate-400">
+                    <button id="btn-type-acid" onclick="setTitrationType('acid')" class="flex-1 py-1.5 rounded bg-slate-600 text-white shadow">Valorar Ácido</button>
+                    <button id="btn-type-base" onclick="setTitrationType('base')" class="flex-1 py-1.5 rounded hover:bg-slate-600 hover:text-white transition-colors">Valorar Base</button>
+                </div>
+
+                <div class="bg-slate-700/50 p-3 rounded-lg border border-slate-600">
+                    <div class="flex justify-between">
+                        <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">Analito (Matraz)</div>
+                        <div id="analyte-label" class="text-[10px] font-bold text-pink-400 uppercase mb-2">Ácido</div>
+                    </div>
+                    <select id="sel-analyte" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-xs text-white mb-2" onchange="resetLab()">
+                        <!-- Se llena dinámicamente -->
+                    </select>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <span class="text-[10px] text-slate-400">Concentración (M)</span>
+                            <input id="slider-conc-a" type="range" min="0.05" max="1.0" step="0.05" value="0.1" class="w-full h-1" oninput="updateLabParams()">
+                            <div id="val-conc-a" class="text-right text-xs font-mono text-pink-400">0.10 M</div>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400">Vol. Muestra (ml)</span>
+                            <input id="slider-vol-a" type="range" min="10" max="50" step="5" value="20" class="w-full h-1" oninput="updateLabParams()">
+                            <div id="val-vol-a" class="text-right text-xs font-mono text-pink-400">20 ml</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-700/50 p-3 rounded-lg border border-slate-600">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">Agente Valorante (Bureta)</div>
+                    <div id="titrant-name" class="text-xs text-slate-300 mb-2 font-mono">NaOH (Base Fuerte)</div>
+                    <div>
+                        <span class="text-[10px] text-slate-400">Conc. Valorante (M)</span>
+                        <input id="slider-conc-b" type="range" min="0.05" max="1.0" step="0.05" value="0.1" class="w-full h-1" oninput="updateLabParams()">
+                        <div id="val-conc-b" class="text-right text-xs font-mono text-blue-400">0.10 M</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-700/50 p-3 rounded-lg border border-slate-600">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">Indicador</div>
+                    <select id="sel-indicator" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-xs text-white" onchange="updateColors()">
+                        <option value="universal">Universal (Arcoiris)</option>
+                        <option value="phenolphthalein">Fenolftaleína (Viraje 8.2 - 10.0)</option>
+                        <option value="methyl_red">Rojo de Metilo (Viraje 4.4 - 6.2)</option>
+                        <option value="methyl_orange">Naranja de Metilo (Viraje 3.1 - 4.4)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- MODO EXPERIMENTAL -->
+            <div id="panel-exp" class="hidden flex-col gap-4 h-full">
+                <div class="bg-emerald-900/20 p-4 rounded-xl border border-emerald-800 flex-grow relative overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4 border-b border-emerald-800 pb-2">
+                        <span class="text-xs font-bold text-emerald-400 uppercase">Cuaderno de Lab.</span>
+                        <button onclick="resetExp()" class="text-[10px] text-slate-400 underline hover:text-white">Reiniciar</button>
+                    </div>
+                    
+                    <!-- Paso 0: Preparación -->
+                    <div id="exp-step-0" class="step-active mb-4">
+                        <p class="text-[11px] text-slate-200 mb-1 font-bold">1. Preparación de Disolución</p>
+                        <p class="text-[10px] text-slate-400 mb-2">
+                            Sustancia: <span id="exp-substance-name" class="text-yellow-400 font-bold">--</span>.<br>
+                            Objetivo: <span class="text-white">250 ml</span> a <span class="text-white">0.1 M</span>.<br>
+                            Masa molar (<span class="math-var">Mm</span>): <span id="exp-mm" class="text-yellow-400">--</span> g/mol.
+                        </p>
+                        <div class="bg-slate-800 p-2 rounded">
+                            <p class="text-[10px] text-slate-400">Gramos necesarios:</p>
+                            <div class="flex gap-2 mt-1">
+                                <input id="inp-prep-grams" type="number" step="0.01" class="w-20 bg-slate-900 border border-slate-600 rounded px-1 text-xs text-center" placeholder="gramos">
+                                <button onclick="checkPrep()" class="bg-emerald-600 hover:bg-emerald-700 px-2 rounded text-[10px] text-white">Pesar</button>
+                            </div>
+                            <p id="feedback-prep" class="text-[10px] mt-1 hidden"></p>
+                        </div>
+                    </div>
+
+                    <!-- Paso 1: pH Teórico -->
+                    <div id="exp-step-1" class="step-inactive mb-4">
+                        <p class="text-[11px] text-slate-300 mb-1 font-bold">2. Predicción del Viraje</p>
+                        <p class="text-[10px] text-slate-400 mb-2">
+                            ¿Cuál será el pH en el punto de equivalencia? (Hidrólisis de la sal).
+                        </p>
+                        <div class="bg-slate-800 p-2 rounded mb-2">
+                            <div class="flex gap-2 mt-1">
+                                <input id="inp-theo-ph" type="number" step="0.01" class="w-20 bg-slate-900 border border-slate-600 rounded px-1 text-xs text-center" placeholder="pH Eq">
+                                <button onclick="checkTheoPH()" class="bg-emerald-600 hover:bg-emerald-700 px-2 rounded text-[10px] text-white">Validar</button>
+                            </div>
+                            <p id="feedback-ph" class="text-[10px] mt-1 hidden"></p>
+                        </div>
+                        
+                        <div id="indicator-select-area" class="hidden mt-2">
+                            <p class="text-[10px] text-slate-400 mb-1">Selecciona el indicador apropiado:</p>
+                            <select id="exp-indicator" class="w-full bg-slate-900 border border-slate-600 rounded px-1 text-xs mb-2">
+                                <option value="phenolphthalein">Fenolftaleína (8.2-10.0)</option>
+                                <option value="methyl_red">Rojo de Metilo (4.4-6.2)</option>
+                                <option value="methyl_orange">Naranja de Metilo (3.1-4.4)</option>
+                            </select>
+                            <button onclick="confirmIndicator()" class="w-full bg-slate-700 hover:bg-slate-600 text-white text-[10px] py-1 rounded">Confirmar Indicador</button>
+                        </div>
+                    </div>
+
+                    <!-- Paso 2: Titulaciones -->
+                    <div id="exp-step-2" class="step-inactive border-t border-emerald-800 pt-2 mb-4">
+                        <p class="text-[11px] text-slate-300 mb-2 font-bold">3. Valoración (3 Alícuotas de 20ml)</p>
+                        <div class="grid grid-cols-3 gap-2 text-center text-[10px] mb-2">
+                            <div class="bg-slate-800 p-1 rounded border border-slate-700" id="box-ali-1">
+                                <div class="text-slate-500">Muestra 1</div>
+                                <div id="res-v1" class="font-mono text-white text-xs my-1">-- ml</div>
+                                <button onclick="startAliquot(1)" class="w-full bg-blue-600 text-white rounded py-0.5 hover:bg-blue-500">Iniciar</button>
+                            </div>
+                            <div class="bg-slate-800 p-1 rounded border border-slate-700 opacity-50" id="box-ali-2">
+                                <div class="text-slate-500">Muestra 2</div>
+                                <div id="res-v2" class="font-mono text-white text-xs my-1">-- ml</div>
+                                <button onclick="startAliquot(2)" class="w-full bg-blue-600 text-white rounded py-0.5 hover:bg-blue-500" disabled>Iniciar</button>
+                            </div>
+                            <div class="bg-slate-800 p-1 rounded border border-slate-700 opacity-50" id="box-ali-3">
+                                <div class="text-slate-500">Muestra 3</div>
+                                <div id="res-v3" class="font-mono text-white text-xs my-1">-- ml</div>
+                                <button onclick="startAliquot(3)" class="w-full bg-blue-600 text-white rounded py-0.5 hover:bg-blue-500" disabled>Iniciar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Paso 3: Calculo Final -->
+                    <div id="exp-step-3" class="step-inactive border-t border-emerald-800 pt-2">
+                        <p class="text-[11px] text-slate-300 mb-2 font-bold">4. Informe Final</p>
+                        <p class="text-[10px] text-slate-400 mb-1">Calcula la Molaridad real (promedio):</p>
+                        <div class="flex gap-2">
+                            <input id="inp-final-conc" type="number" step="0.0001" class="w-24 bg-slate-900 border border-slate-600 rounded px-1 text-xs text-center" placeholder="Molaridad (M)">
+                            <button onclick="checkFinalResult()" class="bg-emerald-600 px-3 rounded text-[10px] text-white hover:bg-emerald-500">Enviar</button>
+                        </div>
+                        <p id="feedback-final" class="text-[10px] mt-2 hidden"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODO QUIZ -->
+            <div id="panel-quiz" class="hidden flex-col gap-4 h-full">
+                <div class="bg-indigo-900/20 p-4 rounded-xl border border-indigo-800 flex-grow flex flex-col justify-center text-center">
+                    <div id="quiz-question-container">
+                        <div class="text-4xl mb-4">🧠</div>
+                        <h3 class="text-sm font-bold text-indigo-300 mb-3">Problema de Cálculo</h3>
+                        
+                        <div class="bg-slate-800 p-4 rounded-lg border border-slate-600 mb-4 text-left">
+                            <p id="quiz-text" class="text-sm text-white mb-2 font-medium">Generando pregunta...</p>
+                        </div>
+                        
+                        <div class="flex flex-col items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-slate-400">Respuesta:</span>
+                                <input id="quiz-input" type="number" step="any" class="w-32 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-center focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Valor">
+                                <span id="quiz-unit" class="text-xs text-slate-400 font-bold"></span>
+                            </div>
+                            
+                            <button onclick="checkQuiz()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded text-xs font-bold transition-colors w-full max-w-xs">VERIFICAR SOLUCIÓN</button>
+                        </div>
+                        
+                        <div id="quiz-feedback" class="mt-4 text-sm font-bold hidden p-2 rounded"></div>
+                    </div>
+                    
+                    <button onclick="generateQuizQuestion()" class="mt-auto text-[10px] text-slate-400 hover:text-white border-t border-slate-700 pt-2 w-full">Saltar Pregunta</button>
+                </div>
+            </div>
+
+            <!-- CONTROL DE BURETA (COMÚN) -->
+            <div class="mt-auto bg-slate-700 p-3 rounded-xl border border-slate-600">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[10px] font-bold text-slate-300 uppercase">Bureta <span id="burette-content-label" class="text-blue-300">(NaOH 0.1M)</span></span>
+                    <span id="vol-added" class="font-mono text-sm text-sky-400 font-bold">0.00 ml</span>
+                </div>
+                <div class="flex gap-2 items-center">
+                    <button id="btn-drip" onmousedown="startDrip()" onmouseup="stopDrip()" onmouseleave="stopDrip()" class="flex-1 bg-slate-600 hover:bg-slate-500 border border-slate-500 text-white text-[10px] py-2 rounded active:scale-95 transition-transform select-none">
+                        Goteo
+                    </button>
+                    <button id="btn-flow" onmousedown="startFlow()" onmouseup="stopFlow()" onmouseleave="stopFlow()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-[10px] py-2 rounded active:scale-95 transition-transform select-none">
+                        Chorro
+                    </button>
+                </div>
+                
+                <!-- Botón contextual para el experimento -->
+                <button id="btn-next-aliquot" onclick="finishAliquot()" class="hidden w-full mt-2 bg-yellow-600 hover:bg-yellow-500 text-white text-[10px] py-1.5 rounded font-bold">
+                    Registrar Volumen y Siguiente
+                </button>
+
+                <div class="flex justify-between mt-2 pt-2 border-t border-slate-600">
+                    <span class="text-xs text-slate-400">pH en Matraz:</span>
+                    <span id="ph-display" class="text-xl font-mono font-bold text-white">--</span>
+                </div>
+                
+                <button id="btn-reset-lab" onclick="resetBurette()" class="w-full mt-2 text-[9px] text-slate-400 hover:text-white">Rellenar Bureta / Limpiar Vaso</button>
+            </div>
+
+        </div>
+
+        <!-- PANEL CENTRAL: VISUALIZACIÓN -->
+        <div class="w-1/3 relative bg-slate-800 border-r border-slate-700 flex flex-col items-center justify-end overflow-hidden p-4">
+            
+            <!-- Bureta -->
+            <div class="w-6 h-64 glassware rounded-b-sm relative mb-[-5px] z-10 bg-slate-600/20">
+                <div id="burette-liquid" class="absolute bottom-0 w-full bg-blue-500/50 transition-all duration-100" style="height: 100%;"></div>
+                <div class="absolute right-0 top-0 h-full w-2 border-l border-slate-500/50 flex flex-col justify-between py-1">
+                    <div class="w-1 h-px bg-slate-400"></div><div class="w-1 h-px bg-slate-400"></div><div class="w-1 h-px bg-slate-400"></div>
+                </div>
+            </div>
+            
+            <div class="w-1 h-4 bg-slate-400 z-10 relative">
+                <div id="drip-point" class="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0">
+                    <div id="the-drop" class="drop paused"></div>
+                </div>
+            </div>
+
+            <!-- Matraz -->
+            <div class="relative w-32 h-40 mt-2">
+                <div id="flask-liquid" class="absolute bottom-0 w-full h-24 glassware rounded-b-3xl transition-colors duration-500" style="background-color: rgba(255,255,255,0.1); clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);"></div>
+                <div class="absolute bottom-24 left-1/2 -translate-x-1/2 w-8 h-16 glassware border-b-0"></div>
+            </div>
+
+            <div class="absolute bottom-20 left-1/2 translate-x-8 w-2 h-32 bg-slate-600 rounded-b-full border border-slate-500 shadow-lg z-0"></div>
+
+        </div>
+
+        <!-- PANEL DERECHO: GRÁFICA -->
+        <div class="w-1/3 bg-white relative">
+            <canvas id="titrationGraph"></canvas>
+            <div class="absolute top-2 right-2 bg-white/80 px-2 py-1 rounded text-[10px] text-slate-500 border border-slate-200">
+                Curva de Valoración
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+    (function() {
+        // --- Estado Global ---
+        const state = {
+            mode: 'lab', 
+            titrationType: 'acid', // 'acid' (valora un ácido con base) o 'base' (valora una base con ácido)
+            
+            // Selección actual
+            currentAnalyte: null, // Objeto {name, type, pKa, pKb, strong}
+            
+            concA: 0.1, volA: 20, concB: 0.1,
+            
+            volAdded: 0, currentPH: 7, indicator: 'universal',
+            isFlowing: false, flowRate: 0,
+            
+            // Experiment State
+            expSubstance: null, // Objeto {name, mm, type...}
+            expRealConc: 0,
+            expResults: [0, 0, 0],
+            currentAliquotIdx: 0,
+            
+            quizAnswer: 0
+        };
+
+        // Bases de Datos
+        const acids = [
+            { id: 'hcl', name: 'HCl (Ácido Clorhídrico)', type: 'acid', strong: true },
+            { id: 'hno3', name: 'HNO₃ (Ácido Nítrico)', type: 'acid', strong: true },
+            { id: 'ch3cooh', name: 'CH₃COOH (Ácido Acético)', type: 'acid', strong: false, pKa: 4.75 },
+            { id: 'hcn', name: 'HCN (Ácido Cianhídrico)', type: 'acid', strong: false, pKa: 9.21 },
+            { id: 'h3po4', name: 'H₃PO₄ (Ácido Fosfórico)', type: 'poly', pKas: [2.15, 7.20, 12.35] }
+        ];
+
+        const bases = [
+            { id: 'naoh', name: 'NaOH (Hidróxido Sódico)', type: 'base', strong: true },
+            { id: 'koh', name: 'KOH (Hidróxido Potásico)', type: 'base', strong: true },
+            { id: 'nh3', name: 'NH₃ (Amoníaco)', type: 'base', strong: false, pKb: 4.75 },
+            { id: 'ch3nh2', name: 'CH₃NH₂ (Metilamina)', type: 'base', strong: false, pKb: 3.36 }
+        ];
+
+        const canvas = document.getElementById('titrationGraph');
+        const ctx = canvas.getContext('2d');
+        const flaskLiquid = document.getElementById('flask-liquid');
+        const drop = document.getElementById('the-drop');
+
+        // --- Motores de Cálculo de pH ---
+        function calculatePH(v_titrant, c_analyte, v_analyte, c_titrant) {
+            const v_total = v_analyte + v_titrant;
+            const analyte = state.currentAnalyte || (state.mode === 'experiment' ? state.expSubstance : acids[0]);
+            
+            const isAcidAnalyte = analyte.type === 'acid' || analyte.type === 'poly';
+            
+            if (isAcidAnalyte) {
+                // --- Valoración ÁCIDO con BASE FUERTE (NaOH) ---
+                const molesA = c_analyte * v_analyte;
+                const molesB = c_titrant * v_titrant;
+
+                if (analyte.strong) {
+                    // Fuerte vs Fuerte
+                    if (molesA > molesB) return -Math.log10((molesA - molesB) / v_total);
+                    else if (molesB > molesA) return 14 + Math.log10((molesB - molesA) / v_total);
+                    else return 7.0;
+                } else if (analyte.type === 'poly') {
+                    // Poliprótico (H3PO4) Simplificado
+                    const r = molesB / molesA;
+                    const pK = analyte.pKas;
+                    if(r<0.01) return 1.5;
+                    if(r<0.99) return pK[0] + Math.log10(r/(1-r));
+                    if(r<1.01) return (pK[0]+pK[1])/2;
+                    if(r<1.99) return pK[1] + Math.log10((r-1)/(2-r));
+                    if(r<2.01) return (pK[1]+pK[2])/2;
+                    if(r<2.99) return pK[2] + Math.log10((r-2)/(3-r));
+                    return 13.0;
+                } else {
+                    // Débil Monoprótico
+                    const Ka = Math.pow(10, -analyte.pKa);
+                    if (v_titrant === 0) return -Math.log10(Math.sqrt(Ka * c_analyte));
+                    else if (molesA > molesB) return analyte.pKa + Math.log10(molesB / (molesA - molesB));
+                    else if (Math.abs(molesA - molesB) < 1e-6) {
+                        // Hidrólisis sal básica (A-)
+                        const C_salt = molesA / v_total;
+                        const Kb = 1e-14 / Ka;
+                        const pOH = -Math.log10(Math.sqrt(Kb * C_salt));
+                        return 14 - pOH;
+                    } else return 14 + Math.log10((molesB - molesA) / v_total);
+                }
+
+            } else {
+                // --- Valoración BASE con ÁCIDO FUERTE (HCl) ---
+                const molesB = c_analyte * v_analyte; // Base en matraz
+                const molesA = c_titrant * v_titrant; // Ácido en bureta
+
+                if (analyte.strong) {
+                    // Base Fuerte vs Ácido Fuerte
+                    if (molesB > molesA) {
+                        const pOH = -Math.log10((molesB - molesA) / v_total);
+                        return 14 - pOH;
+                    } else if (molesA > molesB) {
+                        return -Math.log10((molesA - molesB) / v_total);
+                    } else return 7.0;
+                } else {
+                    // Base Débil (B) vs Ácido Fuerte
+                    const pKb = analyte.pKb;
+                    const Kb = Math.pow(10, -pKb);
+                    
+                    if (v_titrant === 0) {
+                        const pOH = -Math.log10(Math.sqrt(Kb * c_analyte));
+                        return 14 - pOH;
+                    } else if (molesB > molesA) {
+                        // Buffer B / BH+
+                        const pOH = pKb + Math.log10(molesA / (molesB - molesA));
+                        return 14 - pOH;
+                    } else if (Math.abs(molesB - molesA) < 1e-6) {
+                        // Equivalencia: Hidrólisis sal ácida (BH+)
+                        const C_salt = molesB / v_total;
+                        const Ka = 1e-14 / Kb;
+                        return -Math.log10(Math.sqrt(Ka * C_salt));
+                    } else {
+                        // Exceso de ácido
+                        return -Math.log10((molesA - molesB) / v_total);
+                    }
+                }
+            }
+        }
+
+        // --- UI Logic ---
+        function updateColor() {
+            const ph = state.currentPH;
+            let color = 'rgba(255,255,255,0.1)';
+            
+            if (state.indicator === 'phenolphthalein') {
+                if (ph > 8.2) color = `rgba(255, 0, 255, ${Math.min(1, (ph - 8.2) / 1.5)})`;
+            } else if (state.indicator === 'methyl_orange') {
+                if (ph < 3.1) color = 'rgba(255, 50, 50, 0.5)'; else if (ph > 4.4) color = 'rgba(255, 255, 0, 0.5)'; else color = 'rgba(255, 165, 0, 0.5)';
+            } else if (state.indicator === 'methyl_red') {
+                 if (ph < 4.4) color = 'rgba(255, 50, 50, 0.5)'; else if (ph > 6.2) color = 'rgba(255, 255, 0, 0.5)'; else color = 'rgba(255, 165, 0, 0.5)';
+            } else if (state.indicator === 'universal') {
+                if(ph < 3) color = 'rgba(255,0,0,0.5)'; else if(ph < 6) color = 'rgba(255,165,0,0.5)'; else if(ph < 8) color = 'rgba(0,255,0,0.5)'; else if(ph < 11) color = 'rgba(0,0,255,0.5)'; else color = 'rgba(128,0,128,0.5)';
+            }
+            flaskLiquid.style.backgroundColor = color;
+        }
+
+        // --- Gráfica ---
+        const dataPoints = [];
+        function drawGraph() {
+            if (canvas.width !== canvas.parentElement.clientWidth) { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+            const w = canvas.width; const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+            for(let i=0; i<=14; i+=2) { const y = h - (i/14)*h; ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(w, y); ctx.stroke(); ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.fillText(i, 5, y+3); }
+            const maxVol = 60;
+            for(let i=0; i<=maxVol; i+=10) { const x = 30 + (i/maxVol)*(w-30); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h-20); ctx.stroke(); ctx.fillText(i, x-5, h-5); }
+            if (dataPoints.length > 1) {
+                ctx.beginPath(); ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2;
+                for(let i=0; i<dataPoints.length; i++) { const pt = dataPoints[i]; const x = 30 + (pt.v / maxVol) * (w - 30); const y = h - (pt.p / 14) * h; if(i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+                ctx.stroke();
+                const last = dataPoints[dataPoints.length-1];
+                const lx = 30 + (last.v / maxVol) * (w - 30); const ly = h - (last.p / 14) * h;
+                ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI*2); ctx.fill();
+            }
+        }
+
+        function updateLabLoop() {
+            if (state.isFlowing) {
+                state.volAdded += state.flowRate;
+                if (state.volAdded > 50) { state.volAdded = 50; stopFlow(); }
+                
+                let ca, va, cb;
+                if (state.mode === 'experiment') {
+                    ca = state.expRealConc; va = 20; cb = 0.1;
+                } else {
+                    ca = state.concA; va = state.volA; cb = state.concB;
+                }
+
+                state.currentPH = calculatePH(state.volAdded, ca, va, cb, 'dynamic'); // Type handled via state
+                
+                if (dataPoints.length === 0 || Math.abs(state.volAdded - dataPoints[dataPoints.length-1].v) > 0.1) {
+                    dataPoints.push({v: state.volAdded, p: state.currentPH});
+                }
+                updateUI(); drawGraph();
+            }
+            requestAnimationFrame(updateLabLoop);
+        }
+
+        function updateUI() {
+            document.getElementById('vol-added').textContent = state.volAdded.toFixed(2) + " ml";
+            document.getElementById('ph-display').textContent = state.currentPH.toFixed(2);
+            updateColor();
+            const pct = (50 - state.volAdded) / 50 * 100;
+            document.getElementById('burette-liquid').style.height = pct + "%";
+        }
+
+        // --- Controls ---
+        window.startDrip = () => { state.isFlowing = true; state.flowRate = 0.03; drop.classList.remove('paused'); };
+        window.stopDrip = () => { state.isFlowing = false; drop.classList.add('paused'); };
+        window.startFlow = () => { state.isFlowing = true; state.flowRate = 0.2; drop.classList.remove('paused'); drop.style.animationDuration = "0.1s"; };
+        window.stopFlow = () => { state.isFlowing = false; drop.classList.add('paused'); drop.style.animationDuration = "0.5s"; };
+
+        window.resetBurette = () => {
+            state.volAdded = 0; dataPoints.length = 0;
+            const ca = state.mode==='experiment' ? state.expRealConc : state.concA;
+            const va = state.mode==='experiment' ? 20 : state.volA;
+            const cb = state.mode==='experiment' ? 0.1 : state.concB;
+            
+            state.currentPH = calculatePH(0, ca, va, cb, 'dynamic');
+            dataPoints.push({v:0, p:state.currentPH});
+            updateUI(); drawGraph();
+        };
+
+        window.setMode = (mode) => {
+            state.mode = mode;
+            document.getElementById('panel-lab').style.display = mode === 'lab' ? 'flex' : 'none';
+            document.getElementById('panel-exp').style.display = mode === 'experiment' ? 'flex' : 'none';
+            document.getElementById('panel-quiz').style.display = mode === 'quiz' ? 'flex' : 'none';
+            
+            document.getElementById('btn-reset-lab').style.display = mode === 'quiz' ? 'none' : 'block';
+            document.getElementById('btn-next-aliquot').style.display = mode === 'experiment' ? 'block' : 'none';
+
+            ['btn-lab', 'btn-exp', 'btn-quiz'].forEach(id => document.getElementById(id).className = "px-4 py-1 rounded text-xs font-bold text-slate-400 hover:text-white");
+            document.getElementById('btn-'+ (mode==='experiment'?'exp':mode)).className = "px-4 py-1 rounded text-xs font-bold bg-slate-600 text-white shadow";
+
+            if(mode === 'experiment') initExperiment();
+            if(mode === 'quiz') generateQuizQuestion();
+            if(mode === 'lab') resetLab();
+        };
+
+        // --- Lab Logic ---
+        window.setTitrationType = (type) => {
+            state.titrationType = type;
+            const btnAcid = document.getElementById('btn-type-acid');
+            const btnBase = document.getElementById('btn-type-base');
+            const select = document.getElementById('sel-analyte');
+            const labelTitrant = document.getElementById('titrant-name');
+            const labelAnalyte = document.getElementById('analyte-label');
+            const buretteLabel = document.getElementById('burette-content-label');
+            
+            select.innerHTML = ''; // Clear options
+            
+            if (type === 'acid') {
+                btnAcid.className = "flex-1 py-1.5 rounded bg-slate-600 text-white shadow";
+                btnBase.className = "flex-1 py-1.5 rounded hover:bg-slate-600 hover:text-white transition-colors";
+                labelAnalyte.textContent = "ÁCIDO";
+                labelTitrant.textContent = "NaOH (Base Fuerte)";
+                buretteLabel.textContent = "(NaOH 0.1M)";
+                // Populate Acids
+                acids.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.id; opt.textContent = a.name;
+                    select.appendChild(opt);
+                });
+            } else {
+                btnBase.className = "flex-1 py-1.5 rounded bg-slate-600 text-white shadow";
+                btnAcid.className = "flex-1 py-1.5 rounded hover:bg-slate-600 hover:text-white transition-colors";
+                labelAnalyte.textContent = "BASE";
+                labelTitrant.textContent = "HCl (Ácido Fuerte)";
+                buretteLabel.textContent = "(HCl 0.1M)";
+                // Populate Bases
+                bases.forEach(b => {
+                    const opt = document.createElement('option');
+                    opt.value = b.id; opt.textContent = b.name;
+                    select.appendChild(opt);
+                });
+            }
+            resetLab();
+        };
+
+        window.updateLabParams = () => {
+            state.concA = parseFloat(document.getElementById('slider-conc-a').value);
+            state.volA = parseFloat(document.getElementById('slider-vol-a').value);
+            state.concB = parseFloat(document.getElementById('slider-conc-b').value);
+            document.getElementById('val-conc-a').textContent = state.concA.toFixed(2) + " M";
+            document.getElementById('val-vol-a').textContent = state.volA + " ml";
+            document.getElementById('val-conc-b').textContent = state.concB.toFixed(2) + " M";
+            resetBurette();
+        };
+        
+        window.resetLab = () => {
+            const id = document.getElementById('sel-analyte').value;
+            // Find in arrays
+            state.currentAnalyte = acids.find(a => a.id === id) || bases.find(b => b.id === id);
+            window.updateLabParams();
+        };
+        
+        window.updateColors = () => { state.indicator = document.getElementById('sel-indicator').value; updateColor(); };
+
+        // --- Exp Logic ---
+        window.initExperiment = () => {
+            // Decidir si es ácido o base
+            const isAcid = Math.random() > 0.5;
+            state.titrationType = isAcid ? 'acid' : 'base';
+            
+            // Elegir sustancia (solo débiles para reto interesante de pH)
+            let candidates = isAcid ? acids.filter(a => !a.strong && a.type !== 'poly') : bases.filter(b => !b.strong);
+            // Fallback to simple weak
+            if(candidates.length === 0) candidates = isAcid ? [acids[2]] : [bases[2]];
+            
+            // Añadir info ficticia de masa molar para el ejercicio
+            // Acético 60.05, Cianhídrico 27.02, NH3 17.03, Metilamina 31.06
+            const molarMasses = { 'ch3cooh': 60.05, 'hcn': 27.02, 'nh3': 17.03, 'ch3nh2': 31.06 };
+            
+            const sub = candidates[Math.floor(Math.random()*candidates.length)];
+            state.expSubstance = sub;
+            state.expSubstance.mm = molarMasses[sub.id];
+            
+            state.expRealConc = 0.08 + Math.random() * 0.04; // 0.08 - 0.12 M
+            state.currentAnalyte = sub; // Para cálculo de pH
+            
+            // UI Reset
+            document.getElementById('exp-substance-name').textContent = sub.name; // Fixed ID reference
+            document.getElementById('exp-mm').textContent = sub.mm;
+            
+            // Reset pasos
+            toggleStep('exp-step-0', true); toggleStep('exp-step-1', false); toggleStep('exp-step-2', false); toggleStep('exp-step-3', false);
+            
+            document.getElementById('inp-prep-grams').value = "";
+            document.getElementById('feedback-prep').classList.add('hidden');
+            document.getElementById('inp-theo-ph').value = "";
+            document.getElementById('feedback-ph').classList.add('hidden');
+            
+            // Reset titrant name in UI
+            const buretteLabel = document.getElementById('burette-content-label');
+            if (isAcid) {
+                buretteLabel.textContent = "(NaOH 0.1M)";
+            } else {
+                buretteLabel.textContent = "(HCl 0.1M)";
+            }
+            
+            resetBurette();
+        };
+        
+        // Helper para pasos
+        function toggleStep(id, active) {
+            const el = document.getElementById(id);
+            if(active) { el.classList.remove('step-inactive', 'hidden'); el.classList.add('step-active'); }
+            else { el.classList.add('step-inactive'); el.classList.remove('step-active'); }
+        }
+
+        window.checkPrep = () => {
+            const g = parseFloat(document.getElementById('inp-prep-grams').value);
+            // grams = 0.1M * 0.25L * MM
+            const target = 0.1 * 0.25 * state.expSubstance.mm;
+            if (Math.abs(g - target)/target < 0.05) {
+                document.getElementById('exp-step-0').className = "step-done mb-4";
+                toggleStep('exp-step-1', true);
+            } else {
+                document.getElementById('feedback-prep').classList.remove('hidden');
+                document.getElementById('feedback-prep').textContent = `Error. m = 0.1 x 0.25 x ${state.expSubstance.mm}`;
+                document.getElementById('feedback-prep').className = "text-[10px] mt-1 text-rose-400";
+            }
+        };
+
+        window.checkTheoPH = () => {
+            // pH equivalencia
+            // 0.1M analito + 0.1M titulante -> 0.05M sal
+            // Si era ácido HA -> Sal A- (básica). pOH = 0.5(pKb + pC). pKb = 14-pKa.
+            // Si era base B -> Sal BH+ (ácida). pH = 0.5(pKa_conj + pC). pKa_conj = 14-pKb.
+            
+            let theoPH = 7;
+            if (state.expSubstance.type === 'acid') {
+                const pKb = 14 - state.expSubstance.pKa;
+                const pOH = 0.5 * (pKb - Math.log10(0.05));
+                theoPH = 14 - pOH;
+            } else {
+                const pKa_conj = 14 - state.expSubstance.pKb;
+                theoPH = 0.5 * (pKa_conj - Math.log10(0.05));
+            }
+            
+            const user = parseFloat(document.getElementById('inp-theo-ph').value);
+            const fb = document.getElementById('feedback-ph');
+            fb.classList.remove('hidden');
+            
+            if (Math.abs(user - theoPH) < 0.5) {
+                fb.textContent = "Correcto.";
+                fb.className = "text-[10px] mt-1 text-emerald-400";
+                document.getElementById('indicator-select-area').classList.remove('hidden');
+            } else {
+                fb.textContent = `Incorrecto. Debería ser ~${theoPH.toFixed(2)}`;
+                fb.className = "text-[10px] mt-1 text-rose-400";
+            }
+        };
+
+        window.confirmIndicator = () => {
+            // Check si el indicador es adecuado para ácido/base
+            const ind = document.getElementById('exp-indicator').value;
+            const isAcid = state.expSubstance.type === 'acid'; // pH eq > 7 -> Fenolftaleína
+            
+            let ok = false;
+            if (isAcid && ind === 'phenolphthalein') ok = true;
+            if (!isAcid && (ind === 'methyl_red' || ind === 'methyl_orange')) ok = true;
+            
+            if (ok) {
+                state.indicator = ind;
+                document.getElementById('exp-step-1').className = "step-done mb-4";
+                toggleStep('exp-step-2', true);
+                resetBurette();
+            } else {
+                alert(isAcid ? "Necesitas un indicador que vire en zona básica (>7)" : "Necesitas un indicador que vire en zona ácida (<7)");
+            }
+        };
+
+        window.startAliquot = (n) => {
+            state.currentAliquotIdx = n;
+            // Visual disable others
+            [1,2,3].forEach(i => {
+                const div = document.getElementById(`box-ali-${i}`);
+                if(i===n) div.classList.remove('opacity-50');
+                else div.classList.add('opacity-50');
+            });
+            resetBurette();
+        };
+
+        window.finishAliquot = () => {
+            const n = state.currentAliquotIdx;
+            if(n===0) return;
+            state.expResults[n-1] = state.volAdded;
+            document.getElementById(`res-v${n}`).textContent = state.volAdded.toFixed(2) + " ml";
+            if(n<3) {
+                document.querySelector(`#box-ali-${n+1} button`).disabled = false;
+            } else {
+                 document.getElementById('exp-step-2').className = "step-done mb-4";
+                 toggleStep('exp-step-3', true);
+            }
+        };
+
+        window.checkFinalResult = () => {
+            const u = parseFloat(document.getElementById('inp-final-conc').value);
+            const err = Math.abs(u - state.expRealConc)/state.expRealConc;
+            const fb = document.getElementById('feedback-final');
+            fb.classList.remove('hidden');
+            if(err < 0.05) fb.innerHTML = "<span class='text-emerald-400 font-bold'>¡Excelente trabajo!</span>";
+            else fb.innerHTML = `<span class='text-rose-400'>Error. Real: ${state.expRealConc.toFixed(4)} M</span>`;
+        };
+
+        window.resetExp = () => initExperiment();
+
+        // --- Quiz ---
+        window.generateQuizQuestion = () => {
+            // Lógica Quiz (se mantiene la estructura previa, adaptada al contexto general)
+            const qList = [
+                {q: "En valoración de HCl con NaOH, pH en eq es:", a: 7, unit: ""},
+                {q: "Moles de NaOH para neutralizar 1 mol H2SO4:", a: 2, unit: "mol"},
+                {q: "Si gastas 25ml NaOH 0.1M para 25ml HCl, conc HCl?", a: 0.1, unit: "M"},
+                {q: "pH de disolución 0.01M HCl:", a: 2, unit: ""}
+            ];
+            const q = qList[Math.floor(Math.random()*qList.length)];
+            state.quizAnswer = q.a;
+            document.getElementById('quiz-text').textContent = q.q;
+            document.getElementById('quiz-unit').textContent = q.unit;
+            document.getElementById('quiz-input').value = "";
+            document.getElementById('quiz-feedback').classList.add('hidden');
+        };
+
+        window.checkQuiz = () => {
+            const v = parseFloat(document.getElementById('quiz-input').value);
+            const fb = document.getElementById('quiz-feedback');
+            fb.classList.remove('hidden');
+            if(Math.abs(v - state.quizAnswer) < 0.05) {
+                fb.className = "mt-3 text-xs font-bold text-emerald-400"; fb.textContent = "Correcto";
+            } else {
+                fb.className = "mt-3 text-xs font-bold text-rose-400"; fb.textContent = `Mal. Era ${state.quizAnswer}`;
+            }
+        };
+
+        // Init
+        setTitrationType('acid'); // Default setup populate
+        requestAnimationFrame(updateLabLoop);
+
+    })();
+    </script>
+</body>
+</html>
