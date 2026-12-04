@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teoría Cinético-Molecular</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;500;700&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .math-var { font-family: 'JetBrains Mono', monospace; font-style: italic; font-weight: bold; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { 
+            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; 
+            background: #38bdf8; cursor: pointer; margin-top: -6px; box-shadow: 0 0 10px rgba(56, 189, 248, 0.5); 
+        }
+        input[type=range]::-webkit-slider-runnable-track { 
+            width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; 
+        }
+        input[type=range]:focus { outline: none; }
+
+        .tab-active { background-color: #38bdf8; color: #0f172a; box-shadow: 0 0 15px rgba(56,189,248,0.4); border-color: #38bdf8; }
+        .tab-inactive { background-color: #1e293b; color: #94a3b8; border-color: #334155; }
+        .tab-inactive:hover { background-color: #334155; color: #f8fafc; }
+        
+        #sim-container {
+            background: linear-gradient(to bottom, #020617, #0f172a);
+            position: relative;
+        }
+
+        .heat-glow {
+            transition: opacity 0.3s;
+            background: radial-gradient(ellipse at bottom, rgba(239, 68, 68, 0.6) 0%, transparent 70%);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden p-2 md:p-4">
+
+    <div class="max-w-7xl w-full mx-auto bg-slate-900 rounded-2xl shadow-2xl border border-slate-700 flex flex-col flex-grow overflow-hidden">
+        
+        <!-- CABECERA -->
+        <div class="px-6 py-4 bg-slate-950 border-b border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 flex-shrink-0">
+            <div>
+                <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-500 flex items-center gap-3">
+                    <svg class="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    Teoría Cinético-Molecular
+                </h1>
+                <p class="text-xs text-slate-400 mt-1 mono">
+                    Ley de los Gases Ideales: PV = nRT &nbsp;|&nbsp; Vel. Cuadrática Media: v_rms = √(3RT/M)
+                </p>
+            </div>
+            
+            <div class="flex p-1 rounded-xl bg-slate-800 border border-slate-700 gap-1">
+                <button id="btn-lab" class="px-5 py-2 rounded-lg text-sm font-bold transition-all tab-active">Laboratorio</button>
+                <button id="btn-exp" class="px-5 py-2 rounded-lg text-sm font-bold transition-all tab-inactive">Experimental</button>
+                <button id="btn-calc" class="px-5 py-2 rounded-lg text-sm font-bold transition-all tab-inactive">Reto Numérico</button>
+            </div>
+        </div>
+
+        <div class="flex flex-col lg:flex-row flex-grow overflow-hidden">
+            
+            <!-- PANEL IZQUIERDO: CONTROLES -->
+            <div class="w-full lg:w-1/3 bg-slate-900 border-r border-slate-800 flex flex-col overflow-y-auto">
+                
+                <!-- 1. MODO LABORATORIO -->
+                <div id="panel-lab" class="flex flex-col p-6 gap-5 h-full">
+                    <div>
+                        <h2 class="text-lg font-bold text-orange-400 border-b border-slate-700 pb-2">Variables del Sistema</h2>
+                        <p class="text-xs text-slate-400 mt-2">Explora cómo cambia el comportamiento del gas (1 mol) al modificar factores.</p>
+                    </div>
+
+                    <!-- Sustancia -->
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
+                        <label class="text-xs font-bold text-slate-400 uppercase block mb-2">Sustancia</label>
+                        <select id="lab-gas" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-orange-500 font-mono">
+                            <option value="4">Helio (He) - 4 g/mol</option>
+                            <option value="18">Agua (H₂O) - 18 g/mol</option>
+                            <option value="20">Neón (Ne) - 20 g/mol</option>
+                            <option value="40">Argón (Ar) - 40 g/mol</option>
+                            <option value="56">Hierro (Fe) - 56 g/mol</option>
+                            <option value="84">Kriptón (Kr) - 84 g/mol</option>
+                            <option value="131">Xenón (Xe) - 131 g/mol</option>
+                        </select>
+                    </div>
+
+                    <!-- Temperatura -->
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-bold text-slate-300">Temperatura (<span class="math-var">T</span>)</span>
+                            <div class="flex gap-2 items-center">
+                                <span id="lab-val-t" class="text-sm mono font-bold text-red-400 bg-red-900/30 px-2 py-1 rounded">300 K</span>
+                                <button id="btn-toggle-unit" class="text-xs font-bold bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-300 px-2 py-1 rounded transition-colors">Ver en ºC</button>
+                            </div>
+                        </div>
+                        <input id="lab-slider-t" type="range" min="10" max="3500" step="1" value="300">
+                    </div>
+
+                    <!-- Volumen -->
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-bold text-slate-300">Volumen (<span class="math-var">V</span>)</span>
+                            <span id="lab-val-v" class="text-sm mono font-bold text-blue-400 bg-blue-900/30 px-2 py-1 rounded">50 L</span>
+                        </div>
+                        <input id="lab-slider-v" type="range" min="20" max="100" step="1" value="50">
+                    </div>
+                    
+                    <!-- Resultados en Tiempo Real -->
+                    <div class="mt-auto bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col gap-2 shadow-lg">
+                        <div class="text-xs text-slate-500 uppercase tracking-wider font-bold mb-1 border-b border-slate-800 pb-1">Mediciones (1 mol)</div>
+                        <div class="flex justify-between text-sm items-center">
+                            <span class="text-slate-400">Presión (<span class="math-var">P</span>):</span> 
+                            <span id="lab-out-p" class="mono text-emerald-400 text-lg font-bold">0.00 atm</span>
+                        </div>
+                        <div class="flex justify-between text-sm items-center">
+                            <span class="text-slate-400">Velocidad (<span class="math-var">v_{rms}</span>):</span> 
+                            <span id="lab-out-vrms" class="mono text-yellow-400 text-lg font-bold">0 m/s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. MODO EXPERIMENTAL -->
+                <div id="panel-exp" class="hidden flex-col p-6 gap-5 h-full">
+                    <div class="bg-teal-900/20 p-5 rounded-xl border border-teal-800/50 shadow-lg relative overflow-hidden flex flex-col h-full">
+                        <div class="absolute top-0 right-0 bg-teal-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg">PRÁCTICA</div>
+                        <h2 class="text-lg font-bold text-teal-400 mb-2 mt-2">Identificación de Sustancia</h2>
+                        <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                            Se ha introducido 1 mol de un gas noble desconocido. Ajusta la temperatura, observa cómo afecta a la velocidad y calcula la masa molar para identificarlo.
+                        </p>
+                        
+                        <div class="space-y-4 mb-6">
+                            <div class="bg-slate-900 p-3 rounded-lg border border-slate-700 flex justify-between items-center">
+                                <span class="text-sm text-slate-400">Volumen Fijo:</span>
+                                <span id="exp-val-v" class="mono text-blue-400 font-bold">50.0 L</span>
+                            </div>
+
+                            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-inner">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-sm font-bold text-slate-300">Variar Temp. (<span class="math-var">T</span>)</span>
+                                    <span id="exp-val-t" class="text-sm mono font-bold text-red-400">300 K</span>
+                                </div>
+                                <input id="exp-slider-t" type="range" min="100" max="800" step="10" value="300">
+                            </div>
+
+                            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+                                <span class="text-sm text-slate-400 font-bold">Medición <span class="math-var">v_{rms}</span>:</span>
+                                <span id="exp-out-vrms" class="mono text-yellow-400 text-lg font-bold">0 m/s</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-2 mt-auto">
+                            <label class="text-xs font-bold text-slate-400 uppercase">Calcula Masa Molar (<span class="math-var">M</span>):</label>
+                            <div class="flex gap-2">
+                                <input id="exp-input" type="number" step="0.1" placeholder="Ej: 4.0" class="flex-grow bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-white mono focus:border-teal-500 focus:outline-none">
+                                <span class="inline-flex items-center text-slate-400 text-sm">g/mol</span>
+                            </div>
+                            <button id="exp-btn-check" class="mt-2 w-full bg-teal-600 hover:bg-teal-500 text-white font-bold py-2.5 rounded-lg shadow-lg transition-colors">COMPROBAR</button>
+                        </div>
+                        
+                        <div id="exp-feedback" class="hidden mt-4 p-3 rounded-lg text-sm border font-medium text-center"></div>
+                    </div>
+                    <button id="exp-btn-new" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold py-3 rounded-xl transition-colors">Cargar Nuevo Gas Desconocido</button>
+                </div>
+
+                <!-- 3. MODO RETO NUMÉRICO -->
+                <div id="panel-calc" class="hidden flex-col p-6 gap-6 h-full">
+                    <div class="bg-indigo-900/20 p-5 rounded-xl border border-indigo-800/50 shadow-lg h-full flex flex-col relative overflow-hidden">
+                        <div class="absolute top-0 right-0 bg-indigo-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg">EVALUACIÓN</div>
+                        <h2 class="text-lg font-bold text-indigo-400 mb-4 mt-2">Cálculo de Presión</h2>
+                        
+                        <div class="bg-slate-900 p-4 rounded-lg border border-slate-700 text-sm text-slate-300 leading-relaxed mb-6 shadow-inner">
+                            Tienes <b>1 mol</b> de <span id="calc-text-gas" class="font-bold text-white">X</span> contenido en un recipiente cerrado de <span class="math-var">V = <span id="calc-text-v" class="text-blue-400">0</span> L</span>.<br><br>
+                            El sistema se calienta hasta alcanzar una temperatura de <span class="math-var">T = <span id="calc-text-t" class="text-red-400">0</span> K</span>.<br><br>
+                            Utilizando la ecuación general de los gases ideales (<span class="math-var">R = 0.082 L·atm/(mol·K)</span>), ¿cuál será la presión final en el interior del recipiente?
+                        </div>
+
+                        <div class="flex flex-col gap-2 mt-auto">
+                            <label class="text-xs font-bold text-slate-400 uppercase">Respuesta (P en atm):</label>
+                            <input id="calc-input" type="number" step="0.01" placeholder="Ej: 1.25" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-4 py-3 text-white mono text-lg text-center focus:border-indigo-500 focus:outline-none shadow-inner">
+                            <button id="calc-btn-check" class="mt-4 w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-lg shadow-lg transition-transform active:scale-95">EJECUTAR ANIMACIÓN</button>
+                        </div>
+
+                        <div id="calc-feedback" class="hidden mt-4 p-4 rounded-lg text-sm border font-medium text-center"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PANEL DERECHO: VISUALIZACIÓN -->
+            <div id="sim-container" class="w-full lg:w-2/3 flex flex-col p-4 md:p-6 justify-center items-center relative overflow-hidden">
+                
+                <div class="w-full max-w-2xl relative">
+                    <!-- Marco del contenedor del gas -->
+                    <div class="relative w-full h-[60vh] border-b-8 border-l-8 border-r-8 border-slate-600 rounded-b-xl flex items-end justify-center bg-slate-950/50 shadow-[inset_0_0_50px_rgba(0,0,0,0.8)] overflow-hidden">
+                        
+                        <!-- Pistón (Representa volumen) -->
+                        <div id="piston" class="absolute top-0 w-full bg-slate-500 border-b-4 border-slate-400 transition-all duration-300 z-10 flex items-center justify-center">
+                            <div class="w-16 h-full bg-slate-400"></div> <!-- Tallo del pistón -->
+                        </div>
+
+                        <!-- Canvas para Partículas -->
+                        <canvas id="gasCanvas" class="absolute bottom-0 w-full z-0"></canvas>
+                        
+                        <!-- Efecto de calor visual -->
+                        <div id="heat-effect" class="absolute bottom-0 w-full h-32 heat-glow pointer-events-none opacity-0"></div>
+                    </div>
+                    
+                    <!-- Base / Calentador -->
+                    <div class="w-full h-8 bg-slate-800 rounded-b-2xl border border-slate-700 shadow-xl flex justify-center items-center gap-4 mt-2">
+                        <div id="heater-indicator" class="w-1/2 h-2 rounded-full bg-slate-900 transition-colors duration-500"></div>
+                    </div>
+                </div>
+                
+                <!-- Datos fijos debajo del simulador -->
+                <div class="mt-6 flex flex-wrap justify-center gap-4 text-xs font-mono text-slate-500 bg-slate-900 px-6 py-3 rounded-full border border-slate-800">
+                    <div><span class="text-slate-400">R:</span> 0.082 L·atm/mol·K</div>
+                    <div><span class="text-slate-400">R (SI):</span> 8.314 J/mol·K</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // Constantes Físicas
+        const R_atm = 0.08206; 
+        const R_joule = 8.314; 
+        const n_moles = 1.0;
+
+        // Definición de sustancias (T. Fusión y T. Ebullición en Kelvin)
+        const gases = {
+            '4': { name: 'Helio', symbol: 'He', color: '#60a5fa', tmelt: 1, tboil: 4 },
+            '18': { name: 'Agua', symbol: 'H2O', color: '#38bdf8', tmelt: 273.15, tboil: 373.15, isH2O: true },
+            '20': { name: 'Neón', symbol: 'Ne', color: '#f43f5e', tmelt: 24, tboil: 27 },
+            '40': { name: 'Argón', symbol: 'Ar', color: '#a78bfa', tmelt: 84, tboil: 87 },
+            '56': { name: 'Hierro', symbol: 'Fe', color: '#94a3b8', tmelt: 1811, tboil: 3134 },
+            '84': { name: 'Kriptón', symbol: 'Kr', color: '#34d399', tmelt: 116, tboil: 120 },
+            '131': { name: 'Xenón', symbol: 'Xe', color: '#fcd34d', tmelt: 161, tboil: 165 }
+        };
+
+        // Estado del sistema
+        const state = {
+            mode: 'lab', 
+            unit: 'K', // Unidad térmica: 'K' (Kelvin) o 'C' (Celsius)
+            
+            // Físicas
+            T: 300,        // Kelvin internos
+            V: 50,         // Litros
+            M: 4,          // Masa molar
+            
+            // Retos
+            exp: { T: 300, V: 50, M: 0, solved: false },
+            calc: { T: 0, V: 0, M: 4, targetP: 0, solved: false },
+
+            // Animación
+            particles: [],
+            canvasW: 0,
+            canvasH: 0,   
+            currentVolumeH: 0 
+        };
+
+        const canvas = document.getElementById('gasCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const ui = {
+            tabs: { lab: document.getElementById('btn-lab'), exp: document.getElementById('btn-exp'), calc: document.getElementById('btn-calc') },
+            panels: { lab: document.getElementById('panel-lab'), exp: document.getElementById('panel-exp'), calc: document.getElementById('panel-calc') },
+            
+            lab: {
+                selGas: document.getElementById('lab-gas'),
+                slT: document.getElementById('lab-slider-t'), valT: document.getElementById('lab-val-t'),
+                btnUnit: document.getElementById('btn-toggle-unit'),
+                slV: document.getElementById('lab-slider-v'), valV: document.getElementById('lab-val-v'),
+                outP: document.getElementById('lab-out-p'), outVrms: document.getElementById('lab-out-vrms')
+            },
+            exp: {
+                valV: document.getElementById('exp-val-v'), valT: document.getElementById('exp-val-t'),
+                slT: document.getElementById('exp-slider-t'), outVrms: document.getElementById('exp-out-vrms'),
+                inp: document.getElementById('exp-input'), btnChk: document.getElementById('exp-btn-check'),
+                btnNew: document.getElementById('exp-btn-new'), feed: document.getElementById('exp-feedback')
+            },
+            calc: {
+                txtGas: document.getElementById('calc-text-gas'), txtV: document.getElementById('calc-text-v'), txtT: document.getElementById('calc-text-t'),
+                inp: document.getElementById('calc-input'), btnChk: document.getElementById('calc-btn-check'),
+                feed: document.getElementById('calc-feedback')
+            },
+            visuals: {
+                piston: document.getElementById('piston'),
+                heatEffect: document.getElementById('heat-effect'),
+                heater: document.getElementById('heater-indicator')
+            }
+        };
+
+        // Utilidad para mostrar temperatura
+        function formatTemp(tKelvin) {
+            if (state.unit === 'C') return (tKelvin - 273.15).toFixed(1) + " ºC";
+            return Math.round(tKelvin) + " K";
+        }
+
+        ui.lab.btnUnit.addEventListener('click', () => {
+            state.unit = state.unit === 'K' ? 'C' : 'K';
+            ui.lab.btnUnit.textContent = state.unit === 'K' ? 'Ver en ºC' : 'Ver en K';
+            updateStateFromLab();
+            ui.exp.valT.textContent = formatTemp(state.exp.T);
+        });
+
+        function resize() {
+            if (canvas.parentElement) {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+                state.canvasW = canvas.width;
+                state.canvasH = canvas.height;
+                initParticles(100); 
+                updateVisuals();
+            }
+        }
+        window.addEventListener('resize', resize);
+
+        class Particle {
+            constructor(index, total) {
+                this.radius = 4;
+                this.x = this.radius + Math.random() * (state.canvasW - 2 * this.radius);
+                this.y = state.canvasH - (Math.random() * state.currentVolumeH);
+                if (this.y < state.canvasH - state.currentVolumeH + this.radius) this.y = state.canvasH - state.currentVolumeH + this.radius;
+                
+                const angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(angle);
+                this.vy = Math.sin(angle);
+                
+                // Base para estado sólido
+                let cols = Math.ceil(Math.sqrt(total));
+                let spacing = this.radius * 2.8;
+                let row = Math.floor(index / cols);
+                let col = index % cols;
+                this.baseX = (state.canvasW / 2) + (col - cols/2) * spacing + spacing/2;
+                this.baseY = state.canvasH - (row * spacing) - spacing - 2;
+            }
+
+            update(targetSpeed, phase) {
+                const topLimit = state.canvasH - state.currentVolumeH;
+                const ground = state.canvasH - this.radius;
+                
+                if (phase === 'solid') {
+                    // Vibración térmica en red cristalina
+                    let vib = (targetSpeed / 5);
+                    this.x = this.baseX + (Math.random() - 0.5) * vib * 12;
+                    this.y = this.baseY + (Math.random() - 0.5) * vib * 12;
+                    if (this.y > ground) this.y = ground;
+                } 
+                else if (phase === 'liquid') {
+                    // Simulación de fluido viscoso
+                    this.vy += 0.3; // Gravedad suave
+                    this.vx += (Math.random() - 0.5) * targetSpeed * 0.2; 
+                    this.vy += (Math.random() - 0.5) * targetSpeed * 0.2;
+                    this.vx *= 0.90; // Fricción
+                    this.vy *= 0.90;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                }
+                else {
+                    // Gas Ideal: Rebote total
+                    let currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                    if(currentSpeed === 0) { this.vx = 1; currentSpeed = 1; }
+                    
+                    let speedFactor = 1.0;
+                    if(Math.abs(currentSpeed - targetSpeed) > 0.1) {
+                        speedFactor = 0.9 + 0.1 * (targetSpeed / currentSpeed);
+                    }
+                    this.vx *= speedFactor;
+                    this.vy *= speedFactor;
+                    this.x += this.vx;
+                    this.y += this.vy;
+                }
+
+                if (phase !== 'solid') {
+                    if (this.x < this.radius) { this.x = this.radius; this.vx *= -1; }
+                    if (this.x > state.canvasW - this.radius) { this.x = state.canvasW - this.radius; this.vx *= -1; }
+                    if (this.y < topLimit + this.radius) { this.y = topLimit + this.radius; this.vy *= -1; }
+                    if (this.y > ground) { this.y = ground; this.vy *= -0.5; }
+                }
+            }
+        }
+
+        function initParticles(num) {
+            state.particles = [];
+            for(let i = 0; i < num; i++) state.particles.push(new Particle(i, num));
+        }
+
+        function calcPhysics() {
+            const P = (n_moles * R_atm * state.T) / state.V;
+            const M_kg = state.M / 1000;
+            const v_rms = Math.sqrt((3 * R_joule * state.T) / M_kg);
+            return { P, v_rms };
+        }
+
+        function updateVisuals() {
+            const minV = 10, maxV = 110;
+            const percentage = (state.V - minV) / (maxV - minV);
+            state.currentVolumeH = state.canvasH * percentage;
+            
+            const pistonHeight = state.canvasH - state.currentVolumeH;
+            ui.visuals.piston.style.height = `${pistonHeight}px`;
+
+            const tPerc = (state.T - 10) / 3490;
+            ui.visuals.heatEffect.style.opacity = tPerc * 2;
+            
+            if(tPerc > 0.3) ui.visuals.heater.style.backgroundColor = '#ef4444'; // Rojo (Caliente)
+            else if(tPerc > 0.05) ui.visuals.heater.style.backgroundColor = '#f97316'; // Naranja
+            else ui.visuals.heater.style.backgroundColor = '#1e293b'; // Frío
+        }
+
+        function updateUIOutputs() {
+            const phys = calcPhysics();
+            const currentSubstance = gases[state.M.toString()] || gases['4'];
+            let phase = 'gas';
+            if (state.T < currentSubstance.tmelt) phase = 'solid';
+            else if (state.T < currentSubstance.tboil) phase = 'liquid';
+            
+            if (state.mode === 'lab') {
+                if(phase === 'gas') ui.lab.outP.textContent = phys.P.toFixed(2) + " atm";
+                else ui.lab.outP.textContent = "~ 0.00 atm"; // Presión vapor despreciable
+                ui.lab.outVrms.textContent = Math.round(phys.v_rms) + " m/s";
+            } else if (state.mode === 'exp') {
+                ui.exp.outVrms.textContent = Math.round(phys.v_rms) + " m/s";
+            }
+        }
+
+        function updateStateFromLab() {
+            if(state.mode !== 'lab') return;
+            state.M = parseFloat(ui.lab.selGas.value);
+            state.T = parseFloat(ui.lab.slT.value);
+            state.V = parseFloat(ui.lab.slV.value);
+            
+            ui.lab.valT.textContent = formatTemp(state.T);
+            ui.lab.valV.textContent = state.V + " L";
+            
+            updateVisuals();
+            updateUIOutputs();
+        }
+
+        [ui.lab.selGas, ui.lab.slT, ui.lab.slV].forEach(el => el.addEventListener('input', updateStateFromLab));
+
+        function initExp() {
+            const gasKeys = ['4', '20', '40', '84', '131'];
+            state.exp.M = parseFloat(gasKeys[Math.floor(Math.random() * gasKeys.length)]);
+            state.exp.V = 50; 
+            state.exp.T = Math.floor(200 + Math.random() * 600); 
+            state.exp.solved = false;
+
+            ui.exp.slT.value = state.exp.T;
+            ui.exp.valT.textContent = formatTemp(state.exp.T);
+            ui.exp.inp.value = "";
+            ui.exp.feed.classList.add('hidden');
+            
+            if(state.mode === 'exp') {
+                state.M = state.exp.M; state.V = state.exp.V; state.T = state.exp.T;
+                updateVisuals(); updateUIOutputs();
+            }
+        }
+
+        ui.exp.slT.addEventListener('input', (e) => {
+            if(state.mode !== 'exp') return;
+            state.T = state.exp.T = parseFloat(e.target.value);
+            ui.exp.valT.textContent = formatTemp(state.T);
+            updateVisuals();
+            updateUIOutputs();
+        });
+
+        ui.exp.btnChk.addEventListener('click', () => {
+            const userM = parseFloat(ui.exp.inp.value);
+            if (isNaN(userM)) return;
+            const error = Math.abs((userM - state.exp.M) / state.exp.M);
+            ui.exp.feed.classList.remove('hidden');
+            if (error < 0.05) {
+                const gasName = gases[state.exp.M.toString()].name;
+                ui.exp.feed.className = "mt-4 p-3 rounded-lg text-sm border font-medium text-center bg-teal-900/40 border-teal-500 text-teal-300";
+                ui.exp.feed.innerHTML = `¡CORRECTO! Masa molar calculada. Es gas es <b>${gasName}</b>.`;
+                state.exp.solved = true;
+            } else {
+                ui.exp.feed.className = "mt-4 p-3 rounded-lg text-sm border font-medium text-center bg-red-900/40 border-red-500 text-red-300";
+                ui.exp.feed.innerHTML = `INCORRECTO. <i>v = √(3RT/M)</i>. Resultado debe ir en g/mol.`;
+            }
+        });
+        ui.exp.btnNew.addEventListener('click', initExp);
+
+        function initCalc() {
+            const gasKeys = ['4', '20', '40', '84', '131'];
+            const mKey = gasKeys[Math.floor(Math.random() * gasKeys.length)];
+            state.calc.M = parseFloat(mKey);
+            state.calc.T = 300 + Math.floor(Math.random() * 60) * 10; 
+            state.calc.V = 20 + Math.floor(Math.random() * 60);       
+            state.calc.targetP = (1.0 * R_atm * state.calc.T) / state.calc.V;
+            state.calc.solved = false;
+
+            ui.calc.txtGas.textContent = gases[mKey].name;
+            ui.calc.txtV.textContent = state.calc.V;
+            ui.calc.txtT.textContent = state.calc.T; // Siempre mostrar Kelvin en enunciado
+            ui.calc.inp.value = "";
+            ui.calc.feed.classList.add('hidden');
+            
+            if(state.mode === 'calc') {
+                state.M = state.calc.M; state.V = 100; state.T = 100;
+                updateVisuals();
+            }
+        }
+
+        ui.calc.btnChk.addEventListener('click', () => {
+            if(state.calc.solved) { initCalc(); return; }
+            const userP = parseFloat(ui.calc.inp.value);
+            if(isNaN(userP)) return;
+            const error = Math.abs((userP - state.calc.targetP) / state.calc.targetP);
+
+            ui.calc.feed.classList.remove('hidden');
+            if (error < 0.05) {
+                ui.calc.feed.className = "mt-4 p-4 rounded-lg text-sm border font-bold text-center bg-indigo-900/40 border-indigo-500 text-indigo-300";
+                ui.calc.feed.innerHTML = `¡EXCELENTE! Aplicando la solución al simulador...`;
+                animateToTarget(state.calc.T, state.calc.V, () => {
+                    ui.calc.btnChk.textContent = "NUEVO RETO";
+                    state.calc.solved = true;
+                });
+            } else {
+                ui.calc.feed.className = "mt-4 p-4 rounded-lg text-sm border font-medium text-center bg-red-900/40 border-red-500 text-red-300";
+                ui.calc.feed.innerHTML = `INCORRECTO. Revisa tus cálculos. P = nRT/V.`;
+            }
+        });
+
+        function animateToTarget(targetT, targetV, callback) {
+            const startT = state.T, startV = state.V;
+            let step = 0;
+            function stepAnim() {
+                step++;
+                const ease = 1 - Math.pow(1 - (step / 60), 3);
+                state.T = startT + (targetT - startT) * ease;
+                state.V = startV + (targetV - startV) * ease;
+                updateVisuals();
+                if (step < 60) requestAnimationFrame(stepAnim);
+                else if (callback) callback();
+            }
+            stepAnim();
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            ['lab', 'exp', 'calc'].forEach(m => {
+                const btn = ui.tabs[m];
+                const pnl = ui.panels[m];
+                if (m === mode) {
+                    btn.classList.add('tab-active'); btn.classList.remove('tab-inactive');
+                    pnl.classList.remove('hidden'); pnl.classList.add('flex');
+                } else {
+                    btn.classList.add('tab-inactive'); btn.classList.remove('tab-active');
+                    pnl.classList.remove('flex'); pnl.classList.add('hidden');
+                }
+            });
+
+            if (mode === 'lab') updateStateFromLab();
+            if (mode === 'exp' && !state.exp.solved) initExp();
+            if (mode === 'calc' && !state.calc.solved) initCalc();
+            if(mode === 'exp') {
+                state.M = state.exp.M; state.V = state.exp.V; state.T = state.exp.T;
+                updateVisuals(); updateUIOutputs();
+            }
+        }
+        ui.tabs.lab.addEventListener('click', () => setMode('lab'));
+        ui.tabs.exp.addEventListener('click', () => setMode('exp'));
+        ui.tabs.calc.addEventListener('click', () => setMode('calc'));
+
+        function loop() {
+            if (state.canvasW > 0 && state.canvasH > 0) {
+                ctx.clearRect(0, 0, state.canvasW, state.canvasH);
+                
+                const currentSubstance = gases[state.M.toString()] || gases['4'];
+                const gasColor = currentSubstance.color;
+                
+                let phase = 'gas';
+                if (state.T < currentSubstance.tmelt) phase = 'solid';
+                else if (state.T < currentSubstance.tboil) phase = 'liquid';
+
+                const phys = calcPhysics();
+                const visualTargetSpeed = (phys.v_rms / 500) * 2.5; 
+
+                // Colisiones de líquido
+                if (phase === 'liquid') {
+                    for(let i=0; i<state.particles.length; i++) {
+                        for(let j=i+1; j<state.particles.length; j++) {
+                            let p1 = state.particles[i];
+                            let p2 = state.particles[j];
+                            let dx = p1.x - p2.x; let dy = p1.y - p2.y;
+                            let distSq = dx*dx + dy*dy;
+                            let minDist = p1.radius * 2.2;
+                            if(distSq < minDist*minDist && distSq > 0) {
+                                let dist = Math.sqrt(distSq);
+                                let force = (minDist - dist) * 0.5;
+                                p1.vx += (dx/dist) * force; p1.vy += (dy/dist) * force;
+                                p2.vx -= (dx/dist) * force; p2.vy -= (dy/dist) * force;
+                            }
+                        }
+                    }
+                }
+
+                // Puentes de hidrógeno (H2O)
+                if (currentSubstance.isH2O && (phase === 'solid' || phase === 'liquid')) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    for(let i=0; i<state.particles.length; i++) {
+                        let bonds = 0;
+                        for(let j=i+1; j<state.particles.length; j++) {
+                            if (bonds > 2) break;
+                            let dx = state.particles[i].x - state.particles[j].x;
+                            let dy = state.particles[i].y - state.particles[j].y;
+                            if(dx*dx + dy*dy < 800) { 
+                                ctx.moveTo(state.particles[i].x, state.particles[i].y);
+                                ctx.lineTo(state.particles[j].x, state.particles[j].y);
+                                bonds++;
+                            }
+                        }
+                    }
+                    ctx.stroke();
+                }
+
+                // Dibujar partículas
+                ctx.fillStyle = gasColor;
+                state.particles.forEach(p => {
+                    p.update(visualTargetSpeed, phase);
+                    const topLimit = state.canvasH - state.currentVolumeH;
+                    if (p.y >= topLimit) {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        if(phase === 'gas' && visualTargetSpeed > 3) {
+                            ctx.shadowBlur = 10; ctx.shadowColor = gasColor; ctx.fill(); ctx.shadowBlur = 0;
+                        }
+                    }
+                });
+
+                // Indicador de fase visual
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.font = '14px monospace';
+                ctx.fillText(`Estado: ${phase === 'solid' ? 'SÓLIDO' : (phase === 'liquid' ? 'LÍQUIDO' : 'GAS')}`, 10, 25);
+            }
+            requestAnimationFrame(loop);
+        }
+
+        // Init
+        setTimeout(() => {
+            resize();
+            setMode('lab');
+            loop();
+        }, 100);
+
+    })();
+    </script>
+</body>
+</html>
