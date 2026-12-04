@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor Estructural de Proteínas 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 3Dmol.js (Servidor estable) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Selectores personalizados */
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394A3B8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.7rem top 50%;
+            background-size: 0.65rem auto;
+        }
+
+        /* Animación de carga */
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Asegurar que el canvas de 3dmol no tenga bordes raros */
+        canvas { outline: none !important; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 p-2 md:p-4 font-sans h-screen flex flex-col overflow-hidden">
+
+    <div class="max-w-7xl w-full mx-auto bg-slate-800 rounded-xl shadow-2xl border border-slate-700 flex flex-col flex-grow overflow-hidden">
+        
+        <!-- CABECERA -->
+        <div class="px-6 py-4 bg-slate-900 border-b border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 flex-shrink-0">
+            <div>
+                <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                    <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                    Visor de Proteínas 3D
+                </h1>
+                <p class="text-xs text-slate-400 mt-1">
+                    Visualización interactiva de estructuras del Protein Data Bank (PDB)
+                </p>
+            </div>
+            
+            <div class="flex bg-slate-800 p-1 rounded-lg gap-2 border border-slate-700">
+                <span class="px-4 py-1.5 rounded text-xs font-bold text-slate-400">
+                    Ratón: Arrastrar = Rotar | Scroll = Zoom
+                </span>
+            </div>
+        </div>
+
+        <!-- ZONA PRINCIPAL -->
+        <div class="flex flex-col lg:flex-row flex-grow overflow-hidden">
+            
+            <!-- PANEL IZQUIERDO: CONTROLES E INFO -->
+            <div class="w-full lg:w-1/3 p-5 bg-slate-800 border-r border-slate-700 flex flex-col gap-6 overflow-y-auto">
+                
+                <!-- Selector de Proteína -->
+                <div class="bg-slate-700/50 p-4 rounded-xl border border-slate-600">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2 flex items-center gap-2">
+                        <span>🧪 Molécula a visualizar</span>
+                    </div>
+                    <select id="select-protein" class="custom-select w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 transition-colors">
+                        <option value="1GZX">Hemoglobina (Oxígeno) - 1GZX</option>
+                        <option value="1TRZ">Insulina Humana - 1TRZ</option>
+                        <option value="1EMA">Proteína Verde Fluorescente (GFP) - 1EMA</option>
+                        <option value="2LYZ">Lisozima (Enzima) - 2LYZ</option>
+                        <option value="6VXX">Proteína Spike (SARS-CoV-2) - 6VXX</option>
+                        <option value="1BNA">ADN Doble Hélice (Referencia) - 1BNA</option>
+                    </select>
+                </div>
+
+                <!-- Estilos de Representación -->
+                <div class="bg-slate-700/50 p-4 rounded-xl border border-slate-600 space-y-4">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wide border-b border-slate-600 pb-1">Opciones de Renderizado</div>
+                    
+                    <div>
+                        <label class="text-xs text-slate-300 block mb-1">Representación 3D</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button class="style-btn bg-emerald-600 text-white text-xs py-2 rounded border border-emerald-500 transition-colors shadow" data-style="cartoon">Cinta (Cartoon)</button>
+                            <button class="style-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2 rounded border border-slate-600 transition-colors" data-style="sphere">Esferas (CPK)</button>
+                            <button class="style-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2 rounded border border-slate-600 transition-colors" data-style="stick">Bastones</button>
+                            <button class="style-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs py-2 rounded border border-slate-600 transition-colors" data-style="surface">Superficie</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-slate-300 block mb-1 mt-3">Esquema de Color</label>
+                        <select id="select-color" class="custom-select w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <option value="ss">Estructura Secundaria</option>
+                            <option value="chain">Cadenas (Subunidades)</option>
+                            <option value="spectrum">Espectro (N-term a C-term)</option>
+                            <option value="element">Elemento Químico</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Panel de Información Biológica -->
+                <div class="bg-emerald-900/20 p-5 rounded-xl border border-emerald-800/50 flex-grow flex flex-col shadow-inner">
+                    <h3 id="info-title" class="text-emerald-400 font-bold text-sm mb-2 uppercase tracking-wide">Hemoglobina</h3>
+                    <div id="info-desc" class="text-xs text-slate-300 leading-relaxed space-y-3">
+                        Cargando información...
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PANEL DERECHO: VISUALIZADOR 3D -->
+            <!-- CLAVE: Usa exactamente la misma estructura Flexbox de fotoelectrico2.html -->
+            <div class="w-full lg:w-2/3 relative bg-black flex flex-col min-h-[50vh] lg:min-h-0">
+                <div class="flex flex-col h-full w-full relative">
+                    <!-- Área de Simulación -->
+                    <div class="flex-grow relative bg-slate-950 overflow-hidden flex items-center justify-center border-b border-slate-700" id="viewer-wrapper">
+                        
+                        <!-- Contenedor exacto para 3Dmol (absolute inset-0 lo fuerza a tomar todo el espacio) -->
+                        <div id="viewer" class="absolute inset-0 w-full h-full"></div>
+                        
+                        <!-- Overlay de Carga -->
+                        <div id="loading-overlay" class="absolute inset-0 bg-slate-950/95 z-20 flex flex-col items-center justify-center transition-opacity duration-300 pointer-events-none">
+                            <div class="loader mb-4"></div>
+                            <p class="text-emerald-400 font-mono text-sm" id="loading-text">Conectando con Protein Data Bank...</p>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // Base de datos local de descripciones
+        const proteinData = {
+            "1GZX": { title: "Hemoglobina (Estado Oxigenado)", desc: "<p>La hemoglobina es una metaloproteína presente en los glóbulos rojos, responsable del transporte de oxígeno desde los pulmones a los tejidos.</p><p>Está formada por cuatro subunidades, conteniendo un grupo hemo con un átomo de hierro.</p>" },
+            "1TRZ": { title: "Insulina Humana", desc: "<p>La insulina es una hormona peptídica producida por el páncreas. Es fundamental para regular el metabolismo de los carbohidratos, grasas y proteínas.</p>" },
+            "1EMA": { title: "Proteína Verde Fluorescente (GFP)", desc: "<p>Aislada de la medusa <i>Aequorea victoria</i>, la GFP emite bioluminiscencia verde. Su forma de 'barril beta' protege el fluoróforo situado en el centro.</p>" },
+            "2LYZ": { title: "Lisozima", desc: "<p>Enzima antimicrobiana producida por animales. Funciona dañando las paredes celulares bacterianas catalizando la hidrólisis.</p>" },
+            "6VXX": { title: "Glicoproteína Spike (SARS-CoV-2)", desc: "<p>Proteína de la espícula del virus SARS-CoV-2. Es la llave que el virus utiliza para unirse a los receptores de las células humanas.</p>" },
+            "1BNA": { title: "ADN B (Doble Hélice)", desc: "<p>Estructura clásica de la doble hélice de ADN en su conformación tipo B. Se observa el surco mayor, menor y apareamiento de bases.</p>" }
+        };
+
+        let viewer = null;
+        let currentPdb = "1GZX";
+        let currentStyle = "cartoon";
+        let currentColor = "ss"; 
+
+        const ui = {
+            selProtein: document.getElementById('select-protein'),
+            selColor: document.getElementById('select-color'),
+            styleBtns: document.querySelectorAll('.style-btn'),
+            infoTitle: document.getElementById('info-title'),
+            infoDesc: document.getElementById('info-desc'),
+            overlay: document.getElementById('loading-overlay'),
+            textLoading: document.getElementById('loading-text'),
+            viewerContainer: document.getElementById('viewer')
+        };
+
+        function initViewer() {
+            // Configurar visor con fondo oscuro adaptado
+            let config = { backgroundColor: '#020617' }; 
+            viewer = $3Dmol.createViewer(ui.viewerContainer, config);
+            
+            // SUPER CLAVE: ResizeObserver asegura que el canvas WebGL se redimensione si Flexbox cambia su tamaño
+            const resizeObserver = new ResizeObserver(() => {
+                if (viewer) {
+                    viewer.resize();
+                    viewer.render();
+                }
+            });
+            resizeObserver.observe(ui.viewerContainer);
+
+            // Cargar proteína inicial
+            loadProtein(currentPdb);
+        }
+
+        async function loadProtein(pdbId) {
+            ui.overlay.classList.remove('opacity-0');
+            ui.textLoading.textContent = `Descargando modelo ${pdbId}...`;
+            
+            try {
+                // MÉTODO INFALIBLE: Descarga manual del texto PDB mediante Fetch nativo
+                // Evitamos el método interno de 3Dmol que falla por CORS en algunos entornos
+                const response = await fetch(`https://files.rcsb.org/download/${pdbId}.pdb`);
+                if (!response.ok) throw new Error("Error en la descarga del PDB");
+                const pdbData = await response.text();
+
+                // Limpiar modelo anterior
+                viewer.clear();
+                
+                // Inyectar modelo
+                viewer.addModel(pdbData, "pdb");
+                
+                // Actualizar info UI
+                const data = proteinData[pdbId];
+                if (data) {
+                    ui.infoTitle.textContent = data.title;
+                    ui.infoDesc.innerHTML = data.desc;
+                }
+
+                // Renderizar
+                updateVisuals();
+                viewer.zoomTo();
+                viewer.render();
+
+                // Ocultar capa de carga
+                setTimeout(() => { ui.overlay.classList.add('opacity-0'); }, 300);
+
+            } catch (error) {
+                console.error(error);
+                ui.textLoading.textContent = `Error al cargar ${pdbId}. Inténtalo de nuevo.`;
+            }
+        }
+
+        function updateVisuals() {
+            if (!viewer || !viewer.getModel()) return;
+            
+            let colorScheme = {};
+            if (currentColor === 'ss') colorScheme = { spectrum: 'secondary' }; 
+            else if (currentColor === 'chain') colorScheme = { spectrum: 'chain' };
+            else if (currentColor === 'spectrum') colorScheme = { spectrum: 'b' }; 
+            else if (currentColor === 'element') colorScheme = { colorfunc: function(atom) { return atom.color; } };
+
+            let styleObj = {};
+            
+            if (currentStyle === 'surface') {
+                viewer.setStyle({}, {stick: {hidden: true}});
+                viewer.addSurface($3Dmol.SurfaceType.VDW, {opacity: 1.0, color: 'white'}, {}, colorScheme);
+            } else {
+                viewer.removeAllSurfaces();
+                if (currentStyle === 'cartoon') {
+                    if(currentColor === 'ss'){
+                        styleObj = { cartoon: { colorfunc: function(atom) {
+                            if(atom.ss === 'h') return '#ef4444'; // Hélice (Rojo)
+                            if(atom.ss === 's') return '#3b82f6'; // Lámina (Azul)
+                            return '#94a3b8'; // Bucle (Gris)
+                        }}};
+                    } else if (currentColor === 'element') {
+                        styleObj = { cartoon: { color: 'white' } };
+                    } else {
+                         styleObj = { cartoon: colorScheme };
+                    }
+                } 
+                else if (currentStyle === 'sphere') { styleObj = { sphere: colorScheme }; } 
+                else if (currentStyle === 'stick') { styleObj = { stick: colorScheme }; }
+                
+                viewer.setStyle({}, styleObj);
+            }
+            
+            viewer.render();
+        }
+
+        // --- Listeners UI ---
+        ui.selProtein.addEventListener('change', (e) => {
+            currentPdb = e.target.value;
+            loadProtein(currentPdb);
+        });
+
+        ui.selColor.addEventListener('change', (e) => {
+            currentColor = e.target.value;
+            updateVisuals(); 
+        });
+
+        ui.styleBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                ui.styleBtns.forEach(b => {
+                    b.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500', 'shadow');
+                    b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-600');
+                });
+                
+                const target = e.target;
+                target.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-600');
+                target.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500', 'shadow');
+                
+                currentStyle = target.getAttribute('data-style');
+                updateVisuals();
+            });
+        });
+
+        // Asegurarnos de que el DOM esté completamente montado antes de inicializar WebGL
+        window.addEventListener('DOMContentLoaded', () => {
+            // Pequeño delay de 100ms para asegurar que el motor de renderizado CSS (Flexbox) 
+            // haya calculado las alturas físicas definitivas antes de crear el canvas.
+            setTimeout(initViewer, 100);
+        });
+
+    })();
+    </script>
+</body>
+</html>
