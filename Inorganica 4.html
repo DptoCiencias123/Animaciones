@@ -1164,14 +1164,20 @@
         }
 
         stockName = `${an.name} de ${cat.genitive}`;
-        acceptedNames.push(stockName);
-        if (an.altName) acceptedNames.push(`${an.altName} de ${cat.genitive}`);
-        if (an.altNames) an.altNames.forEach(a => acceptedNames.push(`${a} de ${cat.genitive}`));
-        if (an.tradName) {
-          acceptedNames.push(`${an.tradName} de ${cat.genitive}`);
-          if (!hi) tradName = `${an.tradName.charAt(0).toUpperCase() + an.tradName.slice(1)} de ${cat.genitive}`;
+        const genVariants = [cat.genitive];
+        if (cat.fixed && !cat.isPoly) {
+          genVariants.push(`${cat.genitive}(${ROMANS[cat.charge]})`);
         }
-        if (an.iupacOxo) acceptedNames.push(`${an.iupacOxo} de ${cat.genitive}`);
+        genVariants.forEach(gen => {
+          acceptedNames.push(`${an.name} de ${gen}`);
+          if (an.altName) acceptedNames.push(`${an.altName} de ${gen}`);
+          if (an.altNames) an.altNames.forEach(a => acceptedNames.push(`${a} de ${gen}`));
+          if (an.tradName) acceptedNames.push(`${an.tradName} de ${gen}`);
+          if (an.iupacOxo) acceptedNames.push(`${an.iupacOxo} de ${gen}`);
+        });
+        if (an.tradName && !hi) {
+          tradName = `${an.tradName.charAt(0).toUpperCase() + an.tradName.slice(1)} de ${cat.genitive}`;
+        }
 
         if (an.cat === 'oxo') {
           familyKey = 'oxisal';
@@ -1793,7 +1799,7 @@
       s = s.replace(/\b(per|hipo)\s+(?=[a-z])/g, '$1');
       // Separa dígitos o romanos solo cuando van pegados al nombre de un metal (sin partir "iii", "ii", "iv", etc.)
       s = s.replace(/([a-z])([1-7])\b/g, '$1 $2');
-      s = s.replace(/\b(hierro|cobre|plomo|estano|cromo|cobalto|niquel|manganeso|oro|mercurio|platino)(i{1,3}|iv|vi{0,2})\b/g, '$1 $2');
+      s = s.replace(/\b(hierro|cobre|plomo|estano|cromo|cobalto|niquel|manganeso|oro|mercurio|platino|litio|sodio|potasio|rubidio|cesio|plata|berilio|magnesio|calcio|estroncio|bario|zinc|cadmio|aluminio)(i{1,3}|iv|vi{0,2})\b/g, '$1 $2');
       const numMap = {
         'uno': '1', 'i': '1',
         'dos': '2', 'ii': '2',
@@ -1819,7 +1825,12 @@
       const { comp } = state.quizCurrent;
       const isOk = comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normUser);
 
-      finalizeQuizAttempt(isOk, rawInput);
+      let extraNote = '';
+      if (isOk && comp.cat.fixed && !comp.cat.isH && !comp.cat.isPoly && normUser.endsWith(` ${comp.cat.charge}`)) {
+        extraNote = ` (válido, aunque menos habitual: al tener ${comp.cat.genitive} valencia única, suele omitirse (${ROMANS[comp.cat.charge]}))`;
+      }
+
+      finalizeQuizAttempt(isOk, rawInput, extraNote);
     }
 
     function normalizeFormulaInput(raw) {
@@ -1844,7 +1855,7 @@
       finalizeQuizAttempt(isOk, formatAsciiToPretty(cleanUser));
     }
 
-    function finalizeQuizAttempt(isOk, userDisplay) {
+    function finalizeQuizAttempt(isOk, userDisplay, extraNote = '') {
       resetVoicePhraseBuffer();
       state.quizAnswered = true;
       state.quizAnsweredCount++;
@@ -1867,7 +1878,7 @@
       const tradLine = comp.tradName !== '—' ? ` · Común/Tradicional: <em>${comp.tradName}</em>` : '';
       fb.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <strong>${isOk ? '✅ ¡Correcto!' : '❌ No coincide.'}</strong>
+          <strong>${isOk ? `✅ ¡Correcto!${extraNote}` : '❌ No coincide.'}</strong>
           <button onclick="speakSpanish('${comp.stockName.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-xs text-cyan-300 border border-slate-700">🔊 Escuchar</button>
         </div>
         <div class="mt-1">Tu respuesta: <span class="font-chem font-bold">${userDisplay}</span></div>
