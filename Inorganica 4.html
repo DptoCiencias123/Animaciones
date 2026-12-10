@@ -1773,6 +1773,17 @@
 
     function normalizeChemicalSpeechOrText(raw) {
       let s = (raw || '').toLowerCase().trim();
+      // Convierte numerales romanos Unicode (Ⅰ..Ⅶ / ⅰ..ⅶ) a dígitos con espacio
+      const unicodeRomanMap = {
+        '\u2160': ' 1 ', '\u2170': ' 1 ',
+        '\u2161': ' 2 ', '\u2171': ' 2 ',
+        '\u2162': ' 3 ', '\u2172': ' 3 ',
+        '\u2163': ' 4 ', '\u2173': ' 4 ',
+        '\u2164': ' 5 ', '\u2174': ' 5 ',
+        '\u2165': ' 6 ', '\u2175': ' 6 ',
+        '\u2166': ' 7 ', '\u2176': ' 7 '
+      };
+      s = s.replace(/[\u2160-\u2166\u2170-\u2176]/g, ch => unicodeRomanMap[ch] || ch);
       s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       s = s.replace(/[.,;:¿?¡!()\[\]"ºª°]/g, ' ');
       s = s.replace(/\bcinc\b/g, 'zinc');
@@ -1780,6 +1791,9 @@
       s = s.replace(/\bdi\s+hidrogeno/g, 'dihidrogeno');
       s = s.replace(/\b((?:di)?hidrogeno)\s+(?=[a-z])/g, '$1');
       s = s.replace(/\b(per|hipo)\s+(?=[a-z])/g, '$1');
+      // Separa dígitos o romanos solo cuando van pegados al nombre de un metal (sin partir "iii", "ii", "iv", etc.)
+      s = s.replace(/([a-z])([1-7])\b/g, '$1 $2');
+      s = s.replace(/\b(hierro|cobre|plomo|estano|cromo|cobalto|niquel|manganeso|oro|mercurio|platino)(i{1,3}|iv|vi{0,2})\b/g, '$1 $2');
       const numMap = {
         'uno': '1', 'i': '1',
         'dos': '2', 'ii': '2',
@@ -1789,7 +1803,6 @@
         'seis': '6', 'vi': '6',
         'siete': '7', 'vii': '7'
       };
-      s = s.replace(/([a-z])(i{1,3}|iv|vi{0,2}|[1-7])$/g, '$1 $2');
       s = s.split(/\s+/).map(tok => numMap[tok] || tok).join(' ');
       return s.replace(/\s+/g, ' ').trim();
     }
