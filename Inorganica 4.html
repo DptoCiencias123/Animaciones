@@ -310,7 +310,8 @@
           <label class="text-xs flex flex-col gap-1">
             <span class="font-bold text-slate-400 uppercase text-[10px]">Familia de compuestos:</span>
             <select id="sel-quiz-family" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-cyan-200">
-              <option value="all" selected>🌐 Todos (Mix completo de laboratorio)</option>
+              <option value="all" selected>🌐 Todos (Compuestos e Iones de laboratorio)</option>
+              <option value="ion">⚡ Iones (Oxoaniones, Monoatómicos, Ácidos y Cationes)</option>
               <option value="oxisal">🧂 Oxisales (Nitratos, Sulfatos, Permanganatos...)</option>
               <option value="binaria">🔷 Sales Binarias y Especiales (Cloruros, Oxalatos, Cianuros...)</option>
               <option value="acido">🧪 Ácidos (Oxoácidos, Hidrácidos, Oxálico...)</option>
@@ -390,7 +391,7 @@
             <div class="text-xs text-slate-400">
               Vista previa formateada: <span id="formula-live-preview" class="font-chem text-base font-bold text-cyan-300 ml-1">—</span>
             </div>
-            <!-- Botones rápidos de apoyo para móvil (paréntesis y números) -->
+            <!-- Botones rápidos de apoyo para móvil (paréntesis, números y cargas) -->
             <div id="formula-quick-keys" class="flex flex-wrap gap-1">
               <button data-ins="(" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-white">(</button>
               <button data-ins=")" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-white">)</button>
@@ -399,6 +400,9 @@
               <button data-ins="4" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-cyan-300">4</button>
               <button data-ins="O" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-rose-300">O</button>
               <button data-ins="H" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-emerald-300">H</button>
+              <button data-ins="^" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-amber-300" title="Separador de carga (ej: SO4^2-)">^</button>
+              <button data-ins="+" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-fuchsia-300">+</button>
+              <button data-ins="-" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-fuchsia-300">−</button>
             </div>
           </div>
         </div>
@@ -484,10 +488,33 @@
      */
 
     const SUB = ['₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'];
+    const SUP_DIGITS = ['⁰','¹','²','³','⁴','⁵','⁶','⁷','⁸','⁹'];
     const ROMANS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
     function toSub(n) {
       return String(n).split('').map(d => SUB[parseInt(d, 10)] || d).join('');
+    }
+    function toSupCharge(str) {
+      return String(str).split('').map(ch => {
+        if (ch >= '0' && ch <= '9') return SUP_DIGITS[parseInt(ch, 10)];
+        if (ch === '+') return '⁺';
+        if (ch === '-') return '⁻';
+        return '';
+      }).join('');
+    }
+    function formatAsciiToPretty(str) {
+      return str.replace(/(\d+)/g, (_, digits) => toSub(digits));
+    }
+    function formatFormulaLivePreview(str, isIon = false) {
+      if (!isIon) return formatAsciiToPretty(str);
+      let s = str.trim();
+      // Convierte ^2-, ^3+, espacio 2-, (2-) al final o signo +/- suelto en superíndices
+      s = s.replace(/\^([0-9]*[+-]|[+-][0-9]*)/g, (_, c) => toSupCharge(c));
+      s = s.replace(/\s+([0-9]*[+-]|[+-][0-9]*)$/g, (_, c) => toSupCharge(c));
+      s = s.replace(/\(([0-9]*[+-]|[+-][0-9]*)\)$/g, (_, c) => toSupCharge(c));
+      s = s.replace(/^([A-Z][a-z]?)([2-7][+-])$/, (_, el, c) => el + toSupCharge(c));
+      s = s.replace(/([+-])$/, (_, sign) => toSupCharge(sign));
+      return formatAsciiToPretty(s);
     }
     function formatAsciiToPretty(str) {
       return str.replace(/(\d+)/g, (_, digits) => toSub(digits));
@@ -1222,8 +1249,91 @@
       });
     });
 
+    function buildIonItem(item, kind) {
+      if (kind === 'anion') {
+        const chargeStr = item.charge > 1 ? `^${item.charge}-` : '-';
+        const asciiFormula = `${item.sym}${chargeStr}`;
+        const altIonSyms = [];
+        if (item.isAcetate) altIonSyms.push('CH3CO2', 'C2H3O2');
+
+        const acceptedNames = [
+          `ion ${item.name}`, `anion ${item.name}`, item.name
+        ];
+        if (item.altName) {
+          acceptedNames.push(`ion ${item.altName}`, `anion ${item.altName}`, item.altName);
+        }
+        if (item.altNames) {
+          item.altNames.forEach(a => acceptedNames.push(`ion ${a}`, `anion ${a}`, a));
+        }
+        if (item.tradName) {
+          acceptedNames.push(`ion ${item.tradName}`, `anion ${item.tradName}`, item.tradName);
+        }
+        if (item.iupacOxo) {
+          acceptedNames.push(`ion ${item.iupacOxo}`, `anion ${item.iupacOxo}`, item.iupacOxo);
+        }
+
+        const tradHint = item.tradName
+          ? `Anión ${item.tradName}`
+          : (item.iupacOxo ? `IUPAC: ion ${item.iupacOxo}` : `Anión (${item.group})`);
+
+        return {
+          isIon: true,
+          ionKind: 'anion',
+          ionData: item,
+          ionSym: item.sym,
+          altIonSyms,
+          ionCharge: item.charge,
+          ionSign: '-',
+          prettyFormula: item.pretty,
+          asciiFormula,
+          stockName: `ion ${item.name}`,
+          tradName: tradHint,
+          typeLabel: `Anión · ${item.group}`,
+          familyKey: 'ion',
+          acceptedNames
+        };
+      }
+
+      // Catión
+      const chargeStr = item.charge > 1 ? `^${item.charge}+` : '+';
+      const asciiFormula = `${item.sym}${chargeStr}`;
+      const acceptedNames = [];
+      const genVariants = [item.genitive];
+      if (item.fixed && !item.isPoly) {
+        genVariants.push(`${item.genitive}(${ROMANS[item.charge]})`);
+      }
+      genVariants.forEach(gen => {
+        acceptedNames.push(`ion ${gen}`, `cation ${gen}`, gen);
+      });
+      if (item.isH) {
+        acceptedNames.push('proton', 'ion proton', 'hidrogenion', 'ion hidrogenion');
+      }
+
+      return {
+        isIon: true,
+        ionKind: 'cation',
+        ionData: item,
+        ionSym: item.sym,
+        altIonSyms: [],
+        ionCharge: item.charge,
+        ionSign: '+',
+        prettyFormula: item.pretty,
+        asciiFormula,
+        stockName: `ion ${item.genitive}`,
+        tradName: item.isH ? 'Protón / hidrogenión' : `Catión ${item.genitive}`,
+        typeLabel: `Catión · ${item.group}`,
+        familyKey: 'ion',
+        acceptedNames
+      };
+    }
+
+    const IONS_POOL = [
+      ...ANIONS.map(an => ({ key: `ION_A|${an.id}`, kind: 'anion', item: an })),
+      ...CATIONS.map(cat => ({ key: `ION_C|${cat.id}`, kind: 'cation', item: cat }))
+    ];
+
     // --------------------------------------------------------------------------
-    // 4. ESTADO GLOBAL Y ARRANQUE SEGURO
+    // 4. ESTADO GLOBAL E INICIALIZACIÓN
     // --------------------------------------------------------------------------
     const state = {
       activeTab: 'lab',
@@ -1246,12 +1356,12 @@
       isSpeakingTTS: false,
       voiceContinuous: true,
       isAndroid: /Android/i.test(navigator.userAgent || ''),
-      voiceBaselineIndex: 0,
-      voiceLastResultsLen: 0,
+      voiceSubmitTimer: null,
       voiceCommittedChunks: [],
       voiceCurrentRunFinalChunks: [],
       voiceCurrentRunFallback: [],
-      voiceSubmitTimer: null
+      voiceBaselineIndex: 0,
+      voiceLastResultsLen: 0
     };
 
     function startInorganicApp() {
@@ -1262,7 +1372,7 @@
         setupRetosTab();
         initSpeechRecognition();
         const poolBadge = document.getElementById('quiz-pool-badge');
-        if (poolBadge) poolBadge.textContent = `${VALID_POOL.length} compuestos posibles`;
+        if (poolBadge) poolBadge.textContent = `${VALID_POOL.length + IONS_POOL.length} compuestos e iones`;
       } catch (err) {
         console.error(err);
         showToast('Error al inicializar el simulador: ' + err.message, '⚠️');
@@ -1282,7 +1392,7 @@
       document.getElementById('toast-msg').textContent = msg;
       box.classList.remove('hidden');
       clearTimeout(box._timer);
-      box._timer = setTimeout(() => box.classList.add('hidden'), 3500);
+      box._timer = setTimeout(() => box.classList.add('hidden'), 3600);
     }
 
     function setupTabs() {
@@ -1311,17 +1421,17 @@
     // 5. PESTAÑA 1: LABORATORIO CONSTRUCTOR (CATIÓN + ANIÓN)
     // --------------------------------------------------------------------------
     function setupLabTab() {
-      const pBar = document.getElementById('lab-presets-bar');
-      pBar.innerHTML = PRESET_RECIPES.map(([cid, aid, label]) => `
-        <button data-cid="${cid}" data-aid="${aid}" class="lab-preset-btn px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-chem text-slate-200 transition">
+      const presetsBar = document.getElementById('lab-presets-bar');
+      presetsBar.innerHTML = PRESET_RECIPES.map(([cid, aid, label]) => `
+        <button data-cid="${cid}" data-aid="${aid}" class="preset-btn px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-semibold text-slate-200 transition">
           ${label}
         </button>
       `).join('');
 
-      pBar.querySelectorAll('.lab-preset-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          state.labCatId = b.dataset.cid;
-          state.labAnId = b.dataset.aid;
+      presetsBar.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.labCatId = btn.dataset.cid;
+          state.labAnId = btn.dataset.aid;
           renderLabSelectors();
           renderLabResult();
         });
@@ -1329,6 +1439,7 @@
 
       document.getElementById('btn-lab-random').addEventListener('click', () => {
         const pick = VALID_POOL[Math.floor(Math.random() * VALID_POOL.length)];
+        if (!pick) return;
         state.labCatId = pick.cat.id;
         state.labAnId = pick.an.id;
         renderLabSelectors();
@@ -1338,6 +1449,7 @@
       document.getElementById('btn-lab-speak').addEventListener('click', () => {
         const cat = CATIONS.find(c => c.id === state.labCatId);
         const an = ANIONS.find(a => a.id === state.labAnId);
+        if (!cat || !an) return;
         const comp = buildCompound(cat, an);
         speakSpanish(comp.stockName);
       });
@@ -1359,7 +1471,9 @@
       });
 
       const catGrid = document.getElementById('lab-cations-grid');
-      const filteredCats = state.catGroupFilter === 'Todos' ? CATIONS : CATIONS.filter(c => c.group === state.catGroupFilter);
+      const filteredCats = state.catGroupFilter === 'Todos'
+        ? CATIONS
+        : CATIONS.filter(c => c.group === state.catGroupFilter);
       catGrid.innerHTML = filteredCats.map(c => {
         const act = c.id === state.labCatId;
         return `
@@ -1656,20 +1770,33 @@
       });
       inpForm.addEventListener('input', () => {
         const v = inpForm.value.trim();
-        document.getElementById('formula-live-preview').textContent = v ? formatAsciiToPretty(v) : '—';
+        const isIon = Boolean(state.quizCurrent && state.quizCurrent.comp.isIon);
+        document.getElementById('formula-live-preview').textContent = v ? formatFormulaLivePreview(v, isIon) : '—';
       });
 
       document.querySelectorAll('.fkey-btn').forEach(b => {
         b.addEventListener('click', () => {
           inpForm.value += b.dataset.ins;
           inpForm.focus();
-          document.getElementById('formula-live-preview').textContent = formatAsciiToPretty(inpForm.value);
+          const isIon = Boolean(state.quizCurrent && state.quizCurrent.comp.isIon);
+          document.getElementById('formula-live-preview').textContent = formatFormulaLivePreview(inpForm.value, isIon);
         });
       });
 
       document.getElementById('btn-quiz-show-hint').addEventListener('click', () => {
         if (!state.quizCurrent) return;
-        const { cat, an } = state.quizCurrent.comp;
+        const comp = state.quizCurrent.comp;
+        if (comp.isIon) {
+          if (comp.ionKind === 'anion') {
+            const an = comp.ionData;
+            showToast(`Pista: Es un anión (${an.group}) con carga ${an.charge}−${an.ox && an.ox !== '—' ? ` y nº ox. ${an.ox}` : ''}.`, '💡');
+          } else {
+            const cat = comp.ionData;
+            showToast(`Pista: Es un catión (${cat.group}) con carga +${cat.charge}.`, '💡');
+          }
+          return;
+        }
+        const { cat, an } = comp;
         showToast(`Pista: Catión ${cat.pretty} (${cat.genitive}) + Anión ${an.pretty} (${an.name}).`, '💡');
       });
 
@@ -1697,29 +1824,49 @@
     }
 
     function generateNextQuizProblem() {
-      const candidates = VALID_POOL.filter(entry => {
-        if (state.quizSeenKeys.has(entry.key)) return false;
-        if (state.quizFamily === 'all') return true;
-        const c = buildCompound(entry.cat, entry.an);
-        return c.familyKey === state.quizFamily;
-      });
+      let comp = null;
 
-      let pool = candidates;
-      if (pool.length === 0) {
-        state.quizSeenKeys.clear();
-        pool = VALID_POOL.filter(entry => state.quizFamily === 'all' || buildCompound(entry.cat, entry.an).familyKey === state.quizFamily);
-      }
-
-      const priorityPool = pool.filter(e => e.isPriority);
-      let chosenEntry;
-      if (priorityPool.length > 0 && Math.random() < 0.45) {
-        chosenEntry = priorityPool[Math.floor(Math.random() * priorityPool.length)];
+      if (state.quizFamily === 'ion') {
+        let ionPool = IONS_POOL.filter(entry => !state.quizSeenKeys.has(entry.key));
+        if (ionPool.length === 0) {
+          IONS_POOL.forEach(entry => state.quizSeenKeys.delete(entry.key));
+          ionPool = IONS_POOL;
+        }
+        const chosenIon = ionPool[Math.floor(Math.random() * ionPool.length)];
+        state.quizSeenKeys.add(chosenIon.key);
+        comp = buildIonItem(chosenIon.item, chosenIon.kind);
       } else {
-        chosenEntry = pool[Math.floor(Math.random() * pool.length)];
-      }
+        const unseenIons = IONS_POOL.filter(entry => !state.quizSeenKeys.has(entry.key));
+        if (state.quizFamily === 'all' && unseenIons.length > 0 && Math.random() < 0.25) {
+          const chosenIon = unseenIons[Math.floor(Math.random() * unseenIons.length)];
+          state.quizSeenKeys.add(chosenIon.key);
+          comp = buildIonItem(chosenIon.item, chosenIon.kind);
+        } else {
+          const candidates = VALID_POOL.filter(entry => {
+            if (state.quizSeenKeys.has(entry.key)) return false;
+            if (state.quizFamily === 'all') return true;
+            const c = buildCompound(entry.cat, entry.an);
+            return c.familyKey === state.quizFamily;
+          });
 
-      state.quizSeenKeys.add(chosenEntry.key);
-      const comp = buildCompound(chosenEntry.cat, chosenEntry.an);
+          let pool = candidates;
+          if (pool.length === 0) {
+            state.quizSeenKeys.clear();
+            pool = VALID_POOL.filter(entry => state.quizFamily === 'all' || buildCompound(entry.cat, entry.an).familyKey === state.quizFamily);
+          }
+
+          const priorityPool = pool.filter(e => e.isPriority);
+          let chosenEntry;
+          if (priorityPool.length > 0 && Math.random() < 0.45) {
+            chosenEntry = priorityPool[Math.floor(Math.random() * priorityPool.length)];
+          } else {
+            chosenEntry = pool[Math.floor(Math.random() * pool.length)];
+          }
+
+          state.quizSeenKeys.add(chosenEntry.key);
+          comp = buildCompound(chosenEntry.cat, chosenEntry.an);
+        }
+      }
 
       let askType = state.quizModePref;
       if (askType === 'mixed') {
@@ -1750,28 +1897,38 @@
       const kindPill = document.getElementById('quiz-kind-pill');
 
       if (askType === 'name') {
-        kindPill.textContent = 'Nombrar en Sistema Stock (Escrito o Voz)';
+        kindPill.textContent = comp.isIon ? 'Nombrar Ion (Escrito o Voz)' : 'Nombrar en Sistema Stock (Escrito o Voz)';
         kindPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30';
         promptEl.textContent = comp.prettyFormula;
         promptEl.className = 'font-chem text-3xl sm:text-5xl font-extrabold text-white py-3 tracking-wide break-words';
-        hintEl.textContent = 'Escribe el nombre en sistema Stock (o dicta en voz alta con el micrófono continuo).';
+        hintEl.textContent = comp.isIon
+          ? 'Escribe o dicta el nombre del ion (ej: "ion sulfato", "hierro tres" o "bicarbonato").'
+          : 'Escribe el nombre en sistema Stock (o dicta en voz alta con el micrófono continuo).';
         nameBox.classList.remove('hidden');
         formBox.classList.add('hidden');
         const inp = document.getElementById('inp-answer-name');
         inp.value = '';
         inp.disabled = false;
+        inp.placeholder = comp.isIon
+          ? 'Escribe el nombre del ion (ej: ion sulfato o ion hierro(III))...'
+          : 'Escribe el nombre en Stock (ej: sulfato de hierro(III))...';
         if (state.activeTab === 'retos' && !state.isAndroid && !state.micShouldStayOn) inp.focus();
       } else {
-        kindPill.textContent = 'Formular a partir del Nombre Stock';
+        kindPill.textContent = comp.isIon ? 'Formular Ion con su Carga' : 'Formular a partir del Nombre Stock';
         kindPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
         promptEl.textContent = comp.stockName;
         promptEl.className = 'text-2xl sm:text-4xl font-extrabold text-amber-200 py-3 capitalize';
-        hintEl.textContent = 'Escribe la fórmula química neutra correcta (ej: Fe2(SO4)3, CaCO3, H2SO4).';
+        hintEl.textContent = comp.isIon
+          ? 'Escribe la fórmula del ion incluyendo su carga con ^ o espacio (ej: SO4^2-, MnO4-, Fe^3+, NH4+).'
+          : 'Escribe la fórmula química neutra correcta (ej: Fe2(SO4)3, CaCO3, H2SO4).';
         formBox.classList.remove('hidden');
         nameBox.classList.add('hidden');
         const inpF = document.getElementById('inp-answer-formula');
         inpF.value = '';
         inpF.disabled = false;
+        inpF.placeholder = comp.isIon
+          ? 'Escribe el ion con su carga (ej: SO4^2-, MnO4-, Fe^3+)...'
+          : 'Escribe la fórmula (ej: Fe2(SO4)3 o KMnO4)...';
         document.getElementById('formula-live-preview').textContent = '—';
         if (state.activeTab === 'retos' && !state.isAndroid) inpF.focus();
       }
@@ -1779,7 +1936,6 @@
 
     function normalizeChemicalSpeechOrText(raw) {
       let s = (raw || '').toLowerCase().trim();
-      // Convierte numerales romanos Unicode (Ⅰ..Ⅶ / ⅰ..ⅶ) a dígitos con espacio
       const unicodeRomanMap = {
         '\u2160': ' 1 ', '\u2170': ' 1 ',
         '\u2161': ' 2 ', '\u2171': ' 2 ',
@@ -1797,7 +1953,6 @@
       s = s.replace(/\bdi\s+hidrogeno/g, 'dihidrogeno');
       s = s.replace(/\b((?:di)?hidrogeno)\s+(?=[a-z])/g, '$1');
       s = s.replace(/\b(per|hipo)\s+(?=[a-z])/g, '$1');
-      // Separa dígitos o romanos solo cuando van pegados al nombre de un metal (sin partir "iii", "ii", "iv", etc.)
       s = s.replace(/([a-z])([1-7])\b/g, '$1 $2');
       s = s.replace(/\b(hierro|cobre|plomo|estano|cromo|cobalto|niquel|manganeso|oro|mercurio|platino|litio|sodio|potasio|rubidio|cesio|plata|berilio|magnesio|calcio|estroncio|bario|zinc|cadmio|aluminio)(i{1,3}|iv|vi{0,2})\b/g, '$1 $2');
       const numMap = {
@@ -1826,8 +1981,10 @@
       const isOk = comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normUser);
 
       let extraNote = '';
-      if (isOk && comp.cat.fixed && !comp.cat.isH && !comp.cat.isPoly && normUser.endsWith(` ${comp.cat.charge}`)) {
+      if (isOk && !comp.isIon && comp.cat.fixed && !comp.cat.isH && !comp.cat.isPoly && normUser.endsWith(` ${comp.cat.charge}`)) {
         extraNote = ` (válido, aunque menos habitual: al tener ${comp.cat.genitive} valencia única, suele omitirse (${ROMANS[comp.cat.charge]}))`;
+      } else if (isOk && comp.isIon && comp.ionKind === 'cation' && comp.ionData.fixed && !comp.ionData.isH && !comp.ionData.isPoly && normUser.endsWith(` ${comp.ionData.charge}`)) {
+        extraNote = ` (válido, aunque menos habitual: al tener ${comp.ionData.genitive} valencia única, suele omitirse (${ROMANS[comp.ionData.charge]}))`;
       }
 
       finalizeQuizAttempt(isOk, rawInput, extraNote);
@@ -1839,6 +1996,37 @@
       return s.replace(/\s+/g, '');
     }
 
+    function normalizeIonInput(raw) {
+      let s = (raw || '').trim();
+      SUB.forEach((ch, idx) => { s = s.split(ch).join(String(idx)); });
+      s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, (m) => {
+        let out = '^';
+        for (const ch of m) {
+          const idx = SUP_DIGITS.indexOf(ch);
+          if (idx !== -1) out += String(idx);
+          else if (ch === '⁺') out += '+';
+          else if (ch === '⁻') out += '-';
+        }
+        return out;
+      });
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    function matchesIonFormula(rawInput, comp) {
+      const s = normalizeIonInput(rawInput);
+      const bases = [comp.ionSym, ...(comp.altIonSyms || [])];
+      const escSign = comp.ionSign === '+' ? '\\+' : '-';
+      const chargePattern = comp.ionCharge === 1
+        ? new RegExp(`^[\\^\\s(]*(?:1[\\^\\s]*${escSign}|${escSign}[\\^\\s]*1|${escSign})[)\\s]*$`)
+        : new RegExp(`^[\\^\\s(]*(?:${comp.ionCharge}${escSign}|${escSign}${comp.ionCharge})[)\\s]*$`);
+
+      return bases.some(base => {
+        if (!s.toLowerCase().startsWith(base.toLowerCase())) return false;
+        const rest = s.slice(base.length).trim();
+        return chargePattern.test(rest);
+      });
+    }
+
     function checkFormulaAnswer() {
       if (state.quizAnswered || !state.quizCurrent) return;
       const rawInput = document.getElementById('inp-answer-formula').value.trim();
@@ -1847,8 +2035,14 @@
         return;
       }
 
-      const cleanUser = normalizeFormulaInput(rawInput);
       const { comp } = state.quizCurrent;
+      if (comp.isIon) {
+        const isOk = matchesIonFormula(rawInput, comp);
+        finalizeQuizAttempt(isOk, formatFormulaLivePreview(rawInput, true));
+        return;
+      }
+
+      const cleanUser = normalizeFormulaInput(rawInput);
       const validSet = [comp.asciiFormula, ...(comp.altAsciiFormulas || [])];
       const isOk = validSet.some(v => v.toLowerCase() === cleanUser.toLowerCase());
 
@@ -1876,6 +2070,19 @@
       }`;
 
       const tradLine = comp.tradName !== '—' ? ` · Común/Tradicional: <em>${comp.tradName}</em>` : '';
+      let breakdownLine = '';
+      if (comp.isIon) {
+        if (comp.ionKind === 'anion') {
+          const an = comp.ionData;
+          breakdownLine = `Detalle del ion: Anión (${an.group}) · Carga: ${an.charge}−${an.ox && an.ox !== '—' ? ` · Nº oxidación central: ${an.ox}` : ''}.`;
+        } else {
+          const cat = comp.ionData;
+          breakdownLine = `Detalle del ion: Catión (${cat.group}) · Carga: +${cat.charge} · ${cat.fixed ? 'Valencia fija (sin nº romano en Stock)' : 'Valencia variable (lleva nº romano en Stock)'}.`;
+        }
+      } else {
+        breakdownLine = `Descomposición: ${comp.cat.pretty} (${comp.cat.genitive}) + ${comp.an.pretty} (${comp.an.name}).`;
+      }
+
       fb.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <strong>${isOk ? `✅ ¡Correcto!${extraNote}` : '❌ No coincide.'}</strong>
@@ -1883,7 +2090,7 @@
         </div>
         <div class="mt-1">Tu respuesta: <span class="font-chem font-bold">${userDisplay}</span></div>
         <div class="mt-1">Solución Stock: <strong class="font-chem text-emerald-300">${comp.prettyFormula}</strong> → <strong class="text-white">${comp.stockName}</strong>${tradLine}</div>
-        <div class="text-xs text-slate-300 mt-1">Descomposición: ${comp.cat.pretty} (${comp.cat.genitive}) + ${comp.an.pretty} (${comp.an.name}).</div>
+        <div class="text-xs text-slate-300 mt-1">${breakdownLine}</div>
       `;
 
       document.getElementById('btn-quiz-next').classList.remove('hidden');
@@ -1925,20 +2132,20 @@
 
     function updateMicUI(listening) {
       const btnMic = document.getElementById('btn-voice-mic');
-      const micLbl = document.getElementById('mic-label');
-      const bar = document.getElementById('voice-status-bar');
-      if (!btnMic || !micLbl || !bar) return;
+      const micIcon = document.getElementById('mic-icon');
+      const micLabel = document.getElementById('mic-label');
+      const statusBar = document.getElementById('voice-status-bar');
 
       if (listening) {
-        btnMic.classList.add('mic-listening', 'bg-rose-500', 'text-slate-950');
-        btnMic.classList.remove('bg-rose-500/20', 'text-rose-200');
-        micLbl.textContent = state.voiceContinuous ? '🛑 Detener micrófono' : 'Escuchando...';
-        bar.classList.remove('hidden');
+        btnMic.className = 'px-4 py-3 rounded-xl bg-rose-500 text-slate-950 border border-rose-400 text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 whitespace-nowrap mic-listening';
+        micIcon.textContent = '🛑';
+        micLabel.textContent = 'Detener micrófono';
+        statusBar.classList.remove('hidden');
       } else {
-        btnMic.classList.remove('mic-listening', 'bg-rose-500', 'text-slate-950');
-        btnMic.classList.add('bg-rose-500/20', 'text-rose-200');
-        micLbl.textContent = 'Dictar por voz';
-        bar.classList.add('hidden');
+        btnMic.className = 'px-4 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 whitespace-nowrap';
+        micIcon.textContent = '🎙️';
+        micLabel.textContent = 'Dictar por voz';
+        statusBar.classList.add('hidden');
       }
     }
 
@@ -1949,8 +2156,7 @@
 
       if (!SpeechRec) {
         btnMic.classList.add('opacity-50');
-        document.getElementById('voice-support-note').innerHTML =
-          '⚠️ Tu navegador actual no expone la API Web Speech (funciona en Chrome, Edge o Safari reciente). Puedes escribir tu respuesta normalmente.';
+        document.getElementById('voice-support-note').innerHTML = '⚠️ Tu navegador actual no expone la API Web Speech (funciona en Chrome, Edge o Safari reciente). Puedes escribir tu respuesta normalmente.';
         btnMic.addEventListener('click', () => {
           showToast('Reconocimiento de voz no disponible en este navegador/visor. Escribe el nombre en el recuadro.', '🎙️');
         });
@@ -1959,7 +2165,6 @@
 
       const rec = new SpeechRec();
       rec.lang = 'es-ES';
-      // En Android Chrome, continuous=true fragmenta palabras y duplica resultados; usamos false + reinicio automático en onend
       rec.continuous = state.voiceContinuous && !state.isAndroid;
       rec.interimResults = true;
       rec.maxAlternatives = 3;
@@ -2026,14 +2231,15 @@
         let matchedExact = comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normPhrase);
 
         if (!matchedExact && lastFinalResultObj && currentFinalChunks.length > 0) {
-          for (let k = 0; k < lastFinalResultObj.length; k++) {
-            const altFull = mergeTranscriptChunks([
+          for (let k = 1; k < lastFinalResultObj.length; k++) {
+            const altCand = mergeTranscriptChunks([
               ...state.voiceCommittedChunks,
               ...currentFinalChunks.slice(0, -1),
               lastFinalResultObj[k].transcript.trim()
             ]);
-            if (comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normalizeChemicalSpeechOrText(altFull))) {
-              inp.value = altFull;
+            const normAlt = normalizeChemicalSpeechOrText(altCand);
+            if (comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normAlt)) {
+              inp.value = altCand;
               matchedExact = true;
               break;
             }
@@ -2041,58 +2247,45 @@
         }
 
         clearTimeout(state.voiceSubmitTimer);
-        if (matchedExact && lastFinalResultObj) {
-          // Breve pausa de cortesía por si el usuario añade un número romano (ej. hierro(II) vs hierro(III))
+        if (matchedExact) {
+          checkNameAnswer();
+          if (!state.voiceContinuous) stopVoiceListening();
+        } else if (lastFinalResultObj && currentFinalChunks.length > 0 && fullPhrase.length > 2) {
+          const delayMs = state.isAndroid ? 1400 : 950;
           state.voiceSubmitTimer = setTimeout(() => {
-            if (!state.quizAnswered && state.quizCurrent && state.quizCurrent.askType === 'name') {
-              if (!state.voiceContinuous) stopVoiceListening();
+            if (!state.quizAnswered && state.quizCurrent && state.quizCurrent.askType === 'name' && inp.value.trim().length > 2) {
               checkNameAnswer();
-            }
-          }, 380);
-        } else if (finalMerged.length > 2) {
-          // Espera prudencial para acumular toda la frase si Android envía palabra a palabra
-          const waitMs = state.isAndroid ? 1400 : 950;
-          document.getElementById('voice-status-text').textContent = `Oído: "${fullPhrase}" (esperando resto de la frase...)`;
-          state.voiceSubmitTimer = setTimeout(() => {
-            if (!state.quizAnswered && state.quizCurrent && state.quizCurrent.askType === 'name') {
               if (!state.voiceContinuous) stopVoiceListening();
-              checkNameAnswer();
             }
-          }, waitMs);
+          }, delayMs);
         }
       };
 
-      rec.onerror = (event) => {
-        if ((event.error === 'no-speech' || event.error === 'aborted') && state.micShouldStayOn && state.voiceContinuous) {
-          return;
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          state.micShouldStayOn = false;
+          updateMicUI(false);
+          showToast('Permiso de micrófono denegado o bloqueado por el visor. Puedes escribir la respuesta.', '⚠️');
+        } else if (e.error !== 'no-speech' && e.error !== 'aborted') {
+          showToast(`Error de micrófono (${e.error}).`, '⚠️');
         }
-        state.micShouldStayOn = false;
-        state.isListening = false;
-        updateMicUI(false);
-        const errMsg = (event.error === 'not-allowed' || event.error === 'service-not-allowed')
-          ? 'Permiso de micrófono denegado o bloqueado por el visor iframe.'
-          : `Error de micrófono (${event.error}). Puedes escribir la respuesta.`;
-        showToast(errMsg, '🎙️');
       };
 
       rec.onend = () => {
         state.isListening = false;
-        if (!state.quizAnswered) {
-          const toCommit = (state.voiceCurrentRunFinalChunks && state.voiceCurrentRunFinalChunks.length)
-            ? state.voiceCurrentRunFinalChunks
-            : (state.voiceCurrentRunFallback || []);
-          if (toCommit.length > 0) {
-            state.voiceCommittedChunks = [...state.voiceCommittedChunks, ...toCommit];
-          }
+        const runToCommit = state.voiceCurrentRunFinalChunks.length > 0
+          ? state.voiceCurrentRunFinalChunks
+          : state.voiceCurrentRunFallback;
+        if (runToCommit.length > 0) {
+          const mergedCommit = mergeTranscriptChunks([...state.voiceCommittedChunks, ...runToCommit]);
+          state.voiceCommittedChunks = mergedCommit ? [mergedCommit] : [];
         }
         state.voiceCurrentRunFinalChunks = [];
         state.voiceCurrentRunFallback = [];
-        state.voiceBaselineIndex = 0;
-        state.voiceLastResultsLen = 0;
 
-        if (state.micShouldStayOn && state.voiceContinuous && state.activeTab === 'retos') {
+        if (state.micShouldStayOn && state.voiceContinuous && !state.isSpeakingTTS && state.activeTab === 'retos') {
           setTimeout(() => {
-            if (state.micShouldStayOn && state.voiceContinuous && !state.isListening && !state.isSpeakingTTS) {
+            if (state.micShouldStayOn && state.voiceContinuous && !state.isListening && !state.isSpeakingTTS && state.activeTab === 'retos') {
               try {
                 rec.continuous = state.voiceContinuous && !state.isAndroid;
                 rec.start();
@@ -2101,7 +2294,7 @@
                 updateMicUI(false);
               }
             }
-          }, state.isAndroid ? 140 : 220);
+          }, 180);
         } else {
           updateMicUI(false);
         }
@@ -2112,15 +2305,14 @@
           stopVoiceListening();
           return;
         }
-        if (state.quizAnswered && !state.voiceContinuous) return;
+        state.micShouldStayOn = state.voiceContinuous;
+        resetVoicePhraseBuffer();
         try {
-          resetVoicePhraseBuffer();
           rec.continuous = state.voiceContinuous && !state.isAndroid;
-          state.micShouldStayOn = state.voiceContinuous;
           rec.start();
-        } catch (e) {
+        } catch (err) {
           state.micShouldStayOn = false;
-          showToast('No se pudo iniciar el micrófono: ' + e.message, '🎙️');
+          showToast('No se pudo iniciar el micrófono: ' + err.message, '⚠️');
         }
       });
 
@@ -2129,17 +2321,18 @@
 
     function stopVoiceListening() {
       state.micShouldStayOn = false;
-      state.isListening = false;
       clearTimeout(state.voiceSubmitTimer);
-      updateMicUI(false);
-      if (state.recognition) {
+      state.voiceSubmitTimer = null;
+      if (state.recognition && state.isListening) {
         try { state.recognition.stop(); } catch (_) {}
       }
+      state.isListening = false;
+      updateMicUI(false);
     }
 
     function speakSpanish(text) {
       if (!('speechSynthesis' in window)) {
-        showToast('Tu navegador no soporta lectura en voz alta.', 'ℹ️');
+        showToast('Síntesis de voz no disponible en este navegador.', 'ℹ️');
         return;
       }
       window.speechSynthesis.cancel();
