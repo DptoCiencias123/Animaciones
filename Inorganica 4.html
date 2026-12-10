@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio Virtual · Formulación Inorgánica (Stock &amp; Aniones)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes Inter y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Tipografía base y respaldo de estilos críticos */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #060b18;
+      color: #e2e8f0;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .font-chem {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    button, select, input {
+      font-family: inherit;
+    }
+
+    /* Scrollbars discretos */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Animación de pulso para micrófono activo */
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+    }
+    .mic-listening {
+      animation: micPulse 1.3s infinite;
+    }
+
+    /* Animación suave de intercambio de valencias en SVG */
+    @keyframes crossFade {
+      0% { opacity: 0; transform: translateY(-6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .anim-cross {
+      animation: crossFade 0.35s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#060b18] text-slate-100">
+
+  <!-- ================= CABECERA Y NAVEGACIÓN ================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+      <!-- Marca -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 text-lg font-extrabold text-white">
+          ⚗️
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white">Formulación Inorgánica · Laboratorio Stock</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              ESO y Bachillerato · IUPAC
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">
+            Oxoaniones · Monoatómicos · Oxalato · Hidrogeno-aniones · Sales, Ácidos, Óxidos e Hidróxidos · Banco Aleatorio con Voz
+          </p>
+        </div>
+      </div>
+
+      <!-- Pestañas -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+        <button data-tab="lab" class="main-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-cyan-500 text-slate-950 shadow-sm whitespace-nowrap">
+          🧪 1. Laboratorio (Catión + Anión)
+        </button>
+        <button data-tab="guia" class="main-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap">
+          📋 2. Guía de Aniones y Cationes
+        </button>
+        <button data-tab="retos" class="main-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap">
+          🎙️ 3. Retos Aleatorios (Texto / Voz)
+        </button>
+        <button data-tab="reglas" class="main-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap">
+          📖 4. Reglas Stock y Trucos
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast informativo no intrusivo (sin alert()) -->
+  <div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 max-w-sm bg-slate-900 border border-cyan-500/40 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm flex items-center gap-2.5">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- ================= CONTENIDO PRINCIPAL ================= -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+    <!-- ====================================================================== -->
+    <!-- PESTAÑA 1: LABORATORIO CONSTRUCTOR (CATIÓN + ANIÓN -> COMPUESTO)      -->
+    <!-- ====================================================================== -->
+    <section id="view-lab" class="space-y-4">
+      <!-- Barra de reactivos frecuentes de laboratorio -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-300">🧫 Compuestos clásicos de laboratorio (carga rápida):</span>
+          <button id="btn-lab-random" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 text-xs font-bold transition">
+            🎲 Combinación aleatoria
+          </button>
+        </div>
+        <div id="lab-presets-bar" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <!-- COLUMNA IZQUIERDA: SELECTOR DE CATIÓN Y ANIÓN -->
+        <div class="xl:col-span-5 space-y-4">
+          <!-- Selector de Catión -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-cyan-300">1. Elige el Catión (Mⁿ⁺ o H⁺)</h2>
+              <span id="lab-cat-badge" class="font-chem text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">Fe³⁺</span>
+            </div>
+
+            <!-- Filtro de tipo de catión -->
+            <div id="cat-group-tabs" class="flex flex-wrap gap-1"></div>
+            <div id="lab-cations-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-[205px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Selector de Anión -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-amber-300">2. Elige el Anión (Xᵐ⁻)</h2>
+              <span id="lab-an-badge" class="font-chem text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">SO₄²⁻</span>
+            </div>
+
+            <!-- Filtro de categoría de anión según PDF -->
+            <div id="an-group-tabs" class="flex flex-wrap gap-1"></div>
+            <div id="lab-anions-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[235px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: ANIMACIÓN DE CRUCE DE CARGAS + RESULTADO STOCK + FRASCO -->
+        <div class="xl:col-span-7 space-y-4">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <span id="lab-comp-type" class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Oxisal Neutra</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-white mt-0.5">Mecanismo de Formulación e Intercambio de Cargas</h2>
+              </div>
+              <button id="btn-lab-speak" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-slate-700 transition flex items-center gap-1.5">
+                <span>🔊</span><span>Escuchar nombre</span>
+              </button>
+            </div>
+
+            <!-- Pizarra SVG animada del cruce de cargas y simplificación -->
+            <div class="w-full rounded-xl bg-[#040814] border border-slate-800 p-2 overflow-x-auto">
+              <svg id="svg-lab-mechanism" viewBox="0 0 740 235" class="w-full min-w-[520px] h-auto select-none"></svg>
+            </div>
+
+            <!-- Tarjetas de Resultado: Fórmula + Stock + Tradicional/Alternativo -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+              <!-- Etiqueta visual de frasco de laboratorio -->
+              <div class="md:col-span-4 rounded-2xl bg-gradient-to-b from-slate-950 to-slate-900 border border-slate-700 p-4 flex flex-col items-center justify-center text-center relative overflow-hidden">
+                <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">Frasco Reactivo</div>
+                <div id="lab-bottle-formula" class="font-chem text-2xl sm:text-3xl font-extrabold text-white tracking-tight my-1">Fe₂(SO₄)₃</div>
+                <div id="lab-bottle-ox" class="text-[11px] font-chem text-cyan-300"></div>
+                <div class="mt-2 w-full h-1.5 rounded-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-amber-400 opacity-75"></div>
+              </div>
+
+              <!-- Nombres IUPAC Stock y otros -->
+              <div class="md:col-span-8 space-y-2.5">
+                <div class="rounded-xl bg-slate-950/90 border border-emerald-500/40 p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Nombre en Sistema Stock (Preferente)</span>
+                    <span id="lab-stock-valence-tag" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold"></span>
+                  </div>
+                  <div id="lab-stock-name" class="text-base sm:text-xl font-extrabold text-white mt-1"></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Nombre Tradicional / Común</div>
+                    <div id="lab-trad-name" class="text-xs sm:text-sm font-semibold text-slate-200 mt-1"></div>
+                  </div>
+                  <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">IUPAC Sistemática / Uso Lab</div>
+                    <div id="lab-sys-note" class="text-xs text-slate-300 mt-1 leading-snug"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Explicación paso a paso de por qué se formula y nombra así -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+              <div id="lab-step-explanation" class="md:col-span-6 rounded-xl bg-slate-950/75 border border-slate-800 p-3.5 text-xs sm:text-sm text-slate-300 leading-relaxed"></div>
+
+              <!-- Panel inferior derecho: Aplicaciones y usos del compuesto formulado -->
+              <div id="lab-applications-box" class="md:col-span-6 rounded-xl bg-slate-950/85 border border-cyan-500/30 p-3.5 space-y-2 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-[10.5px] font-bold uppercase tracking-wider text-cyan-300">🔬 Aplicaciones y Usos</span>
+                    <span id="lab-apps-scope" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 font-semibold"></span>
+                  </div>
+                  <ul id="lab-apps-list" class="space-y-1.5 text-xs text-slate-200 leading-snug list-disc list-inside"></ul>
+                </div>
+                <div id="lab-apps-safety" class="text-[10.5px] text-amber-300/90 border-t border-slate-800/80 pt-1.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- PESTAÑA 2: GUÍA INTERACTIVA COMPLETA DEL PDF (ANIONES + CATIONES)      -->
+    <!-- ====================================================================== -->
+    <section id="view-guia" class="hidden space-y-4">
+      <!-- Bloque 1: Oxoaniones por grupos -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">1. Oxoaniones Más Frecuentes (Ordenados por Grupos de la Tabla Periódica)</h2>
+            <p class="text-xs text-slate-400">Haz clic en cualquier anión para enviarlo directamente al Laboratorio o ver su ácido correspondiente</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Regla de oro: Cl = Br = I · S ≡ Se ≡ Te · P ≡ As
+          </span>
+        </div>
+
+        <div id="guia-oxo-groups" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5"></div>
+      </div>
+
+      <!-- Bloque 2A y 2B: Aniones Monoatómicos/Especiales + Hidrogeno-aniones -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">2A. Aniones Monoatómicos y Poliatómicos Especiales</h2>
+            <p class="text-xs text-slate-400">Terminación <span class="font-chem text-emerald-300">-uro</span> (salvo el óxido O²⁻) + especiales de laboratorio (incl. oxalato C₂O₄²⁻)</p>
+          </div>
+          <div id="guia-mono-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">2B. Hidrogeno-Aniones (Aniones Ácidos)</h2>
+            <p class="text-xs text-slate-400">Anión (carga ≥ 2−) + H⁺: cada protón añadido reduce la carga negativa en 1 unidad</p>
+          </div>
+          <div id="guia-hydrogen-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Bloque 3: Cationes de Laboratorio -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white">3. Cationes Comunes de Laboratorio (Monovalentes vs Stock Variable)</h2>
+          <p class="text-xs text-slate-400">Los cationes en <span class="text-cyan-300 font-semibold">cian</span> tienen valencia única (sin número romano en Stock); los de color <span class="text-fuchsia-300 font-semibold">fucsia</span> requieren nº romano entre paréntesis</p>
+        </div>
+        <div id="guia-cations-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- PESTAÑA 3: BANCO DE RETOS ALEATORIO (NO CÍCLICO · ESCRITO + VOZ)       -->
+    <!-- ====================================================================== -->
+    <section id="view-retos" class="hidden max-w-5xl mx-auto space-y-4">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+        <!-- Cabecera y filtros del generador aleatorio -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base sm:text-lg font-extrabold text-white">Banco Aleatorio de Laboratorio (Sin Repetición Cíclica)</h2>
+              <span id="quiz-pool-badge" class="text-[11px] font-chem px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                +1000 compuestos posibles
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Practica el Sistema Stock escribiendo o dictando en voz alta (sesión continua sin cortes)</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="quiz-prog" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-800 text-cyan-300">Reto #1</span>
+            <span id="quiz-score" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Aciertos: 0 / 0</span>
+            <span id="quiz-streak" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">🔥 0</span>
+          </div>
+        </div>
+
+        <!-- Filtros de tipo de compuesto y modalidad -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <label class="text-xs flex flex-col gap-1">
+            <span class="font-bold text-slate-400 uppercase text-[10px]">Familia de compuestos:</span>
+            <select id="sel-quiz-family" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-cyan-200">
+              <option value="all" selected>🌐 Todos (Mix completo de laboratorio)</option>
+              <option value="oxisal">🧂 Oxisales (Nitratos, Sulfatos, Permanganatos...)</option>
+              <option value="binaria">🔷 Sales Binarias y Especiales (Cloruros, Oxalatos, Cianuros...)</option>
+              <option value="acido">🧪 Ácidos (Oxoácidos, Hidrácidos, Oxálico...)</option>
+              <option value="hidrox_ox">💧 Hidróxidos, Óxidos y Peróxidos</option>
+              <option value="acida_sal">⚖️ Sales Ácidas (Hidrogenosales: HCO₃⁻, HSO₄⁻...)</option>
+            </select>
+          </label>
+          <label class="text-xs flex flex-col gap-1">
+            <span class="font-bold text-slate-400 uppercase text-[10px]">Modalidad del ejercicio:</span>
+            <select id="sel-quiz-mode" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-amber-200">
+              <option value="mixed" selected>🔀 Mixto aleatorio (Nombrar y Formular)</option>
+              <option value="name">🎙️ Solo Nombrar (Ver fórmula → Escribir o Dictar por Voz)</option>
+              <option value="formula">✍️ Solo Formular (Ver nombre Stock → Escribir fórmula)</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Tarjeta del Problema Actual -->
+        <div class="rounded-2xl bg-[#040814] border border-slate-800 p-5 sm:p-6 text-center space-y-3">
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <span id="quiz-kind-pill" class="text-[11px] font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              Nombrar en Sistema Stock
+            </span>
+            <span id="quiz-cat-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+              Oxisal Neutra
+            </span>
+          </div>
+
+          <div id="quiz-prompt-display" class="font-chem text-3xl sm:text-5xl font-extrabold text-white py-3 tracking-wide break-words">
+            Fe₂(SO₄)₃
+          </div>
+          <p id="quiz-prompt-hint" class="text-xs text-slate-400"></p>
+        </div>
+
+        <!-- Zona de Respuesta A: NOMBRAR (Escrito + Reconocimiento de Voz) -->
+        <div id="quiz-answer-name-box" class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="inp-answer-name" type="text" autocomplete="off" placeholder="Escribe el nombre en Stock (ej: sulfato de hierro(III))..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none" />
+            <button id="btn-voice-mic" class="px-4 py-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 whitespace-nowrap">
+              <span id="mic-icon">🎙️</span><span id="mic-label">Dictar por voz</span>
+            </button>
+            <button id="btn-submit-name" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition shadow-lg shadow-emerald-500/20 whitespace-nowrap">
+              ✓ Comprobar
+            </button>
+          </div>
+
+          <!-- Estado y ayuda de reconocimiento de voz -->
+          <div id="voice-status-bar" class="hidden rounded-xl bg-rose-950/40 border border-rose-500/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-rose-200">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+              <span id="voice-status-text">Escuchando en español... di el nombre completo (ej: "sulfato de hierro tres" o "permanganato de potasio").</span>
+            </div>
+            <button id="btn-voice-stop" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">Detener</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <div id="voice-support-note">
+              💡 Consejo de voz: puedes decir números normales (ej. <em>"cloruro de hierro tres"</em>) y decir <strong>"siguiente"</strong> tras comprobar para avanzar sin usar el ratón.
+            </div>
+            <label class="flex items-center gap-1.5 cursor-pointer text-cyan-300 font-semibold">
+              <input id="chk-voice-continuous" type="checkbox" checked class="accent-cyan-400" />
+              <span>🎙️ Mantener micrófono activo entre retos</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Zona de Respuesta B: FORMULAR (Nombre -> Fórmula) -->
+        <div id="quiz-answer-formula-box" class="hidden space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="inp-answer-formula" type="text" autocomplete="off" placeholder="Escribe la fórmula (ej: Fe2(SO4)3 o KMnO4)..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-3 font-chem text-base text-white placeholder-slate-500 focus:outline-none" />
+            <button id="btn-submit-formula" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition shadow-lg shadow-emerald-500/20 whitespace-nowrap">
+              ✓ Comprobar
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 border border-slate-800 rounded-xl px-3.5 py-2">
+            <div class="text-xs text-slate-400">
+              Vista previa formateada: <span id="formula-live-preview" class="font-chem text-base font-bold text-cyan-300 ml-1">—</span>
+            </div>
+            <!-- Botones rápidos de apoyo para móvil (paréntesis y números) -->
+            <div id="formula-quick-keys" class="flex flex-wrap gap-1">
+              <button data-ins="(" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-white">(</button>
+              <button data-ins=")" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-white">)</button>
+              <button data-ins="2" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-cyan-300">2</button>
+              <button data-ins="3" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-cyan-300">3</button>
+              <button data-ins="4" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-cyan-300">4</button>
+              <button data-ins="O" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-rose-300">O</button>
+              <button data-ins="H" class="fkey-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-chem text-xs text-emerald-300">H</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback y solución detallada -->
+        <div id="quiz-feedback" class="hidden rounded-xl p-4 text-xs sm:text-sm leading-relaxed border space-y-2"></div>
+
+        <!-- Pie de navegación del reto -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-quiz-show-hint" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 transition">
+              💡 Pista (Iones y cargas)
+            </button>
+            <button id="btn-quiz-skip" class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 transition">
+              🎲 Otro compuesto aleatorio
+            </button>
+          </div>
+          <button id="btn-quiz-next" class="hidden px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs sm:text-sm font-bold text-slate-950 transition shadow-lg shadow-cyan-500/20">
+            Siguiente reto aleatorio ▶
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- PESTAÑA 4: REGLAS DEL SISTEMA STOCK Y PASOS DEL PDF                    -->
+    <!-- ====================================================================== -->
+    <section id="view-reglas" class="hidden max-w-5xl mx-auto space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="text-base font-extrabold text-cyan-300">1. ¿Cuándo se pone número romano en Stock?</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            La nomenclatura de <strong>Stock (números romanos entre paréntesis sin espacio tras el metal)</strong> indica el número de oxidación del catión <strong>SOLO cuando puede actuar con más de una valencia</strong>.
+          </p>
+          <div class="space-y-2 text-xs">
+            <div class="rounded-xl bg-emerald-950/35 border border-emerald-500/30 p-3">
+              <strong class="text-emerald-300">✅ Valencia ÚNICA → NO lleva paréntesis:</strong>
+              <p class="text-slate-300 mt-1 font-chem">Alcalinos (+1), Alcalinotérreos (+2), Al (+3), Zn (+2), Cd (+2), Ag (+1), NH₄⁺ (+1).</p>
+              <p class="text-slate-400 mt-1">Ej: <strong>CaCl₂</strong> = cloruro de calcio (¡NO de calcio(II)!).</p>
+            </div>
+            <div class="rounded-xl bg-fuchsia-950/35 border border-fuchsia-500/30 p-3">
+              <strong class="text-fuchsia-300">✅ Valencia VARIABLE → SÍ lleva nº romano:</strong>
+              <p class="text-slate-300 mt-1 font-chem">Fe (+2,+3), Cu (+1,+2), Pb (+2,+4), Sn (+2,+4), Cr (+2,+3), Co (+2,+3), Ni (+2,+3), Mn (+2,+3,+4), Au (+1,+3), Hg (+1,+2), Pt (+2,+4).</p>
+              <p class="text-slate-400 mt-1">Ej: <strong>Fe₂(SO₄)₃</strong> = sulfato de hierro(III).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h2 class="text-base font-extrabold text-amber-300">2. Reglas de Oro del PDF (Ácidos y Sales)</h2>
+          <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <strong class="text-amber-300">• De Anión a Ácido («El oso toca el pito y el pico del pato»):</strong>
+              <div class="font-chem text-cyan-200 mt-1">-ATO ⟶ -ICO &nbsp;|&nbsp; -ITO ⟶ -OSO &nbsp;|&nbsp; -URO ⟶ -HÍDRICO</div>
+              <p class="text-slate-400 mt-1">Añade tantos H⁺ como carga negativa tenga el anión: SO₄²⁻ + 2H⁺ → H₂SO₄ (ácido sulfúrico).</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <strong class="text-emerald-300">• Intercambio de cargas y simplificación:</strong>
+              <p class="mt-1">1º Catión, 2º Anión. Se intercambian las cargas y se divide por su máximo común divisor: <span class="font-chem text-white">Ca²⁺ + CO₃²⁻ → Ca₂(CO₃)₂ → CaCO₃</span>.</p>
+              <p class="text-rose-300 mt-1"><strong>¡Ojo con los Peróxidos (O₂²⁻)!</strong> El «2» de O₂ forma parte del anión y NO se simplifica: <span class="font-chem">H⁺ + O₂²⁻ → H₂O₂</span>; <span class="font-chem">Ca²⁺ + O₂²⁻ → CaO₂</span>.</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3">
+              <strong class="text-fuchsia-300">• Hidrogeno-aniones (Sales ácidas):</strong>
+              <p class="mt-1">IUPAC usa <span class="font-chem">hidrogeno-</span> / <span class="font-chem">dihidrogeno-</span> (ej. <span class="font-chem">NaHCO₃</span> = hidrogenocarbonato de sodio; tradicional: <em>bicarbonato de sodio</em>).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * SIMULADOR DE FORMULACIÓN INORGÁNICA (SISTEMA STOCK Y ANIONES DEL PDF)
+     * Incluye:
+     *   1. 51 aniones completos del PDF (incl. oxalato C₂O₄²⁻) + 35 cationes.
+     *   2. Motor de formulación y nomenclatura Stock exacta.
+     *   3. Banco aleatorio no cíclico + Reconocimiento de voz en sesión continua
+     *      (no cierra el micrófono entre retos para evitar re-preguntar permiso).
+     * ============================================================================
+     */
+
+    const SUB = ['₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'];
+    const ROMANS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+
+    function toSub(n) {
+      return String(n).split('').map(d => SUB[parseInt(d, 10)] || d).join('');
+    }
+    function formatAsciiToPretty(str) {
+      return str.replace(/(\d+)/g, (_, digits) => toSub(digits));
+    }
+
+    // --------------------------------------------------------------------------
+    // 1. CATÁLOGO DE ANIONES FIEL AL PDF (51 ANIONES EN TOTAL)
+    // --------------------------------------------------------------------------
+    const ANIONS = [
+      // --- OXOANIONES: GRUPO 6 (Cr) ---
+      { id:'Cr2O7_2-', sym:'Cr2O7', pretty:'Cr₂O₇²⁻', charge:2, ox:'+6', cat:'oxo', group:'G6 · Cr', color:'#d97706', name:'dicromato', acidName:'ácido dicrómico', iupacOxo:'heptaoxidodicromato(VI)' },
+      { id:'CrO4_2-',  sym:'CrO4',  pretty:'CrO₄²⁻',  charge:2, ox:'+6', cat:'oxo', group:'G6 · Cr', color:'#d97706', name:'cromato',   acidName:'ácido crómico',   iupacOxo:'tetraoxidocromato(VI)' },
+
+      // --- OXOANIONES: GRUPO 7 (Mn) ---
+      { id:'MnO4-',    sym:'MnO4',  pretty:'MnO₄⁻',   charge:1, ox:'+7', cat:'oxo', group:'G7 · Mn', color:'#9333ea', name:'permanganato', acidName:'ácido permangánico', iupacOxo:'tetraoxidomanganato(VII)' },
+      { id:'MnO4_2-',  sym:'MnO4',  pretty:'MnO₄²⁻',  charge:2, ox:'+6', cat:'oxo', group:'G7 · Mn', color:'#9333ea', name:'manganato',    acidName:'ácido mangánico',    iupacOxo:'tetraoxidomanganato(VI)' },
+      { id:'MnO3_2-',  sym:'MnO3',  pretty:'MnO₃²⁻',  charge:2, ox:'+4', cat:'oxo', group:'G7 · Mn', color:'#9333ea', name:'manganito',    acidName:'ácido manganoso',    iupacOxo:'trioxidomanganato(IV)' },
+
+      // --- OXOANIONES: GRUPO 13 (B) ---
+      { id:'BO3_3-',   sym:'BO3',   pretty:'BO₃³⁻',   charge:3, ox:'+3', cat:'oxo', group:'G13 · B', color:'#ec4899', name:'borato',     altName:'ortoborato', acidName:'ácido bórico', altAcid:['ácido ortobórico'], iupacOxo:'trioxidoborato(III)' },
+      { id:'BO2-',     sym:'BO2',   pretty:'BO₂⁻',    charge:1, ox:'+3', cat:'oxo', group:'G13 · B', color:'#ec4899', name:'metaborato', acidName:'ácido metabórico', iupacOxo:'dioxidoborato(III)' },
+
+      // --- OXOANIONES: GRUPO 14 (C, Si) ---
+      { id:'CO3_2-',   sym:'CO3',   pretty:'CO₃²⁻',   charge:2, ox:'+4', cat:'oxo', group:'G14 · C, Si', color:'#10b981', name:'carbonato', acidName:'ácido carbónico', iupacOxo:'trioxidocarbonato(IV)' },
+      { id:'SiO3_2-',  sym:'SiO3',  pretty:'SiO₃²⁻',  charge:2, ox:'+4', cat:'oxo', group:'G14 · C, Si', color:'#10b981', name:'silicato', altName:'metasilicato', acidName:'ácido silícico', altAcid:['ácido metasilícico'], iupacOxo:'trioxidosilicato(IV)' },
+      { id:'SiO4_4-',  sym:'SiO4',  pretty:'SiO₄⁴⁻',  charge:4, ox:'+4', cat:'oxo', group:'G14 · C, Si', color:'#10b981', name:'ortosilicato', acidName:'ácido ortosilícico', iupacOxo:'tetraoxidosilicato(IV)' },
+
+      // --- OXOANIONES: GRUPO 15 (N, P, As) ---
+      { id:'NO3-',     sym:'NO3',   pretty:'NO₃⁻',    charge:1, ox:'+5', cat:'oxo', group:'G15 · N, P, As', color:'#3b82f6', name:'nitrato',   acidName:'ácido nítrico',   iupacOxo:'trioxidonitrato(V)' },
+      { id:'NO2-',     sym:'NO2',   pretty:'NO₂⁻',    charge:1, ox:'+3', cat:'oxo', group:'G15 · N, P, As', color:'#3b82f6', name:'nitrito',   acidName:'ácido nitroso',   iupacOxo:'dioxidonitrato(III)' },
+      { id:'PO4_3-',   sym:'PO4',   pretty:'PO₄³⁻',   charge:3, ox:'+5', cat:'oxo', group:'G15 · N, P, As', color:'#3b82f6', name:'fosfato',   altName:'ortofosfato', acidName:'ácido fosfórico', altAcid:['ácido ortofosfórico'], iupacOxo:'tetraoxidofosfato(V)' },
+      { id:'PO3_3-',   sym:'PO3',   pretty:'PO₃³⁻',   charge:3, ox:'+3', cat:'oxo', group:'G15 · N, P, As', color:'#3b82f6', name:'fosfito',   acidName:'ácido fosforoso', iupacOxo:'trioxidofosfato(III)' },
+      { id:'AsO4_3-',  sym:'AsO4',  pretty:'AsO₄³⁻',  charge:3, ox:'+5', cat:'oxo', group:'G15 · N, P, As', color:'#3b82f6', name:'arseniato', acidName:'ácido arsénico',  iupacOxo:'tetraoxidoarseniato(V)' },
+      { id:'AsO3_3-',  sym:'AsO3',  pretty:'AsO₃³⁻',  charge:3, ox:'+3', cat:'oxo', group:'G15 · N, P, As', color:'#3b82f6', name:'arsenito',  acidName:'ácido arsenioso', iupacOxo:'trioxidoarseniato(III)' },
+
+      // --- OXOANIONES: GRUPO 16 (S, Se, Te) ---
+      { id:'SO4_2-',   sym:'SO4',   pretty:'SO₄²⁻',   charge:2, ox:'+6', cat:'oxo', group:'G16 · S, Se, Te', color:'#eab308', name:'sulfato',  acidName:'ácido sulfúrico',  iupacOxo:'tetraoxidosulfato(VI)' },
+      { id:'SO3_2-',   sym:'SO3',   pretty:'SO₃²⁻',   charge:2, ox:'+4', cat:'oxo', group:'G16 · S, Se, Te', color:'#eab308', name:'sulfito',  acidName:'ácido sulfuroso',  iupacOxo:'trioxidosulfato(IV)' },
+      { id:'SeO4_2-',  sym:'SeO4',  pretty:'SeO₄²⁻',  charge:2, ox:'+6', cat:'oxo', group:'G16 · S, Se, Te', color:'#eab308', name:'seleniato',acidName:'ácido selénico',   iupacOxo:'tetraoxidoseleniato(VI)' },
+      { id:'SeO3_2-',  sym:'SeO3',  pretty:'SeO₃²⁻',  charge:2, ox:'+4', cat:'oxo', group:'G16 · S, Se, Te', color:'#eab308', name:'selenito', acidName:'ácido selenioso',  iupacOxo:'trioxidoseleniato(IV)' },
+      { id:'TeO4_2-',  sym:'TeO4',  pretty:'TeO₄²⁻',  charge:2, ox:'+6', cat:'oxo', group:'G16 · S, Se, Te', color:'#eab308', name:'telurato', acidName:'ácido telúrico',   iupacOxo:'tetraoxidotelurato(VI)' },
+
+      // --- OXOANIONES: GRUPO 17 (Cl, Br, I) ---
+      { id:'ClO4-',    sym:'ClO4',  pretty:'ClO₄⁻',   charge:1, ox:'+7', cat:'oxo', group:'G17 · Cl, Br, I', color:'#06b6d4', name:'perclorato',  acidName:'ácido perclórico',  iupacOxo:'tetraoxidoclorato(VII)' },
+      { id:'ClO3-',    sym:'ClO3',  pretty:'ClO₃⁻',   charge:1, ox:'+5', cat:'oxo', group:'G17 · Cl, Br, I', color:'#06b6d4', name:'clorato',     acidName:'ácido clórico',     iupacOxo:'trioxidoclorato(V)' },
+      { id:'ClO2-',    sym:'ClO2',  pretty:'ClO₂⁻',   charge:1, ox:'+3', cat:'oxo', group:'G17 · Cl, Br, I', color:'#06b6d4', name:'clorito',     acidName:'ácido cloroso',     iupacOxo:'dioxidoclorato(III)' },
+      { id:'ClO-',     sym:'ClO',   pretty:'ClO⁻',    charge:1, ox:'+1', cat:'oxo', group:'G17 · Cl, Br, I', color:'#06b6d4', name:'hipoclorito', acidName:'ácido hipocloroso', iupacOxo:'oxidoclorato(I)' },
+      { id:'BrO3-',    sym:'BrO3',  pretty:'BrO₃⁻',   charge:1, ox:'+5', cat:'oxo', group:'G17 · Cl, Br, I', color:'#06b6d4', name:'bromato',     acidName:'ácido brómico',     iupacOxo:'trioxidobromato(V)' },
+      { id:'IO3-',     sym:'IO3',   pretty:'IO₃⁻',    charge:1, ox:'+5', cat:'oxo', group:'G17 · Cl, Br, I', color:'#06b6d4', name:'yodato',      altNames:['iodato'], acidName:'ácido yódico', altAcid:['ácido iódico'], iupacOxo:'trioxidoyodato(V)' },
+
+      // --- ANIONES MONOATÓMICOS (2A) ---
+      { id:'F-',  sym:'F',  pretty:'F⁻',   charge:1, ox:'-1', cat:'mono', group:'G17 (1−)', isPoly:false, name:'fluoruro',  acidName:'ácido fluorhídrico' },
+      { id:'Cl-', sym:'Cl', pretty:'Cl⁻',  charge:1, ox:'-1', cat:'mono', group:'G17 (1−)', isPoly:false, name:'cloruro',   acidName:'ácido clorhídrico' },
+      { id:'Br-', sym:'Br', pretty:'Br⁻',  charge:1, ox:'-1', cat:'mono', group:'G17 (1−)', isPoly:false, name:'bromuro',   acidName:'ácido bromhídrico' },
+      { id:'I-',  sym:'I',  pretty:'I⁻',   charge:1, ox:'-1', cat:'mono', group:'G17 (1−)', isPoly:false, name:'yoduro',    altNames:['ioduro'], acidName:'ácido yodhídrico', altAcid:['ácido iodhídrico'] },
+
+      { id:'O2-', sym:'O',  pretty:'O²⁻',  charge:2, ox:'-2', cat:'mono', group:'G16 (2−)', isPoly:false, isOxide:true, name:'óxido' },
+      { id:'S2-', sym:'S',  pretty:'S²⁻',  charge:2, ox:'-2', cat:'mono', group:'G16 (2−)', isPoly:false, name:'sulfuro',   acidName:'ácido sulfhídrico' },
+      { id:'Se2-',sym:'Se', pretty:'Se²⁻', charge:2, ox:'-2', cat:'mono', group:'G16 (2−)', isPoly:false, name:'seleniuro', acidName:'ácido selenhídrico' },
+      { id:'Te2-',sym:'Te', pretty:'Te²⁻', charge:2, ox:'-2', cat:'mono', group:'G16 (2−)', isPoly:false, name:'telururo',  acidName:'ácido telurhídrico' },
+
+      { id:'N3-', sym:'N',  pretty:'N³⁻',  charge:3, ox:'-3', cat:'mono', group:'G15/G14/G1', isPoly:false, name:'nitruro' },
+      { id:'P3-', sym:'P',  pretty:'P³⁻',  charge:3, ox:'-3', cat:'mono', group:'G15/G14/G1', isPoly:false, name:'fosfuro' },
+      { id:'C4-', sym:'C',  pretty:'C⁴⁻',  charge:4, ox:'-4', cat:'mono', group:'G15/G14/G1', isPoly:false, name:'carburo' },
+      { id:'H-',  sym:'H',  pretty:'H⁻',   charge:1, ox:'-1', cat:'mono', group:'G15/G14/G1', isPoly:false, isHydride:true, name:'hidruro' },
+
+      // --- POLIATÓMICOS ESPECIALES DE LABORATORIO (2A) ---
+      { id:'OH-',      sym:'OH',      pretty:'OH⁻',       charge:1, ox:'-1', cat:'special', group:'Especiales Lab', isPoly:true, isHydroxide:true, name:'hidróxido' },
+      { id:'CN-',      sym:'CN',      pretty:'CN⁻',       charge:1, ox:'-1', cat:'special', group:'Especiales Lab', isPoly:true, name:'cianuro', acidName:'ácido cianhídrico' },
+      { id:'O2_2-',    sym:'O2',      pretty:'O₂²⁻',      charge:2, ox:'-1', cat:'special', group:'Especiales Lab', isPoly:true, isPeroxide:true, name:'peróxido' },
+      { id:'CH3COO-',  sym:'CH3COO',  pretty:'CH₃COO⁻',   charge:1, ox:'—',  cat:'special', group:'Especiales Lab', isPoly:true, isAcetate:true, name:'acetato', altNames:['etanoato'], acidName:'ácido acético', altAcid:['ácido etanoico'] },
+      { id:'SCN-',     sym:'SCN',     pretty:'SCN⁻',      charge:1, ox:'—',  cat:'special', group:'Especiales Lab', isPoly:true, name:'tiocianato', acidName:'ácido tiociánico' },
+      { id:'C2O4_2-',  sym:'C2O4',    pretty:'C₂O₄²⁻',    charge:2, ox:'+3', cat:'special', group:'Especiales Lab', isPoly:true, isOxalate:true, name:'oxalato', altNames:['etanodioato'], acidName:'ácido oxálico', altAcid:['ácido etanodioico'] },
+
+      // --- HIDROGENO-ANIONES / ANIONES ÁCIDOS (2B) ---
+      { id:'HCO3-',    sym:'HCO3',   pretty:'HCO₃⁻',    charge:1, ox:'+4', cat:'hydro', group:'Aniones Ácidos (2B)', isPoly:true, name:'hidrogenocarbonato', tradName:'bicarbonato', altNames:['bicarbonato'], parent:'CO₃²⁻ + H⁺' },
+      { id:'HSO4-',    sym:'HSO4',   pretty:'HSO₄⁻',    charge:1, ox:'+6', cat:'hydro', group:'Aniones Ácidos (2B)', isPoly:true, name:'hidrogenosulfato',   tradName:'bisulfato',   altNames:['bisulfato'],   parent:'SO₄²⁻ + H⁺' },
+      { id:'HSO3-',    sym:'HSO3',   pretty:'HSO₃⁻',    charge:1, ox:'+4', cat:'hydro', group:'Aniones Ácidos (2B)', isPoly:true, name:'hidrogenosulfito',   tradName:'bisulfito',   altNames:['bisulfito'],   parent:'SO₃²⁻ + H⁺' },
+      { id:'HS-',      sym:'HS',     pretty:'HS⁻',      charge:1, ox:'-2', cat:'hydro', group:'Aniones Ácidos (2B)', isPoly:true, name:'hidrogenosulfuro',   tradName:'bisulfuro',   altNames:['bisulfuro'],   parent:'S²⁻ + H⁺' },
+      { id:'HPO4_2-',  sym:'HPO4',   pretty:'HPO₄²⁻',   charge:2, ox:'+5', cat:'hydro', group:'Aniones Ácidos (2B)', isPoly:true, name:'hidrogenofosfato',   tradName:'ortofosfato ácido', altNames:['ortofosfato acido'], parent:'PO₄³⁻ + H⁺' },
+      { id:'H2PO4-',   sym:'H2PO4',  pretty:'H₂PO₄⁻',   charge:1, ox:'+5', cat:'hydro', group:'Aniones Ácidos (2B)', isPoly:true, name:'dihidrogenofosfato', tradName:'ortofosfato diácido', altNames:['ortofosfato diacido'], parent:'PO₄³⁻ + 2 H⁺' }
+    ];
+
+    ANIONS.forEach(a => {
+      if (a.cat === 'oxo') a.isPoly = true;
+    });
+
+    const LAB_HIGHLIGHTS = {
+      'K+|MnO4-':       { common: 'Permanganato de potasio', use: 'Oxidante violeta intenso muy usado en valoraciones redox (permanganimetrías).' },
+      'K+|Cr2O7_2-':    { common: 'Dicromato de potasio',    use: 'Sólido cristalino naranja; reactivo oxidante en análisis volumétrico.' },
+      'K+|CrO4_2-':     { common: 'Cromato de potasio',      use: 'Indicador amarillo en valoraciones de cloruros (método de Mohr).' },
+      'Cu2+|SO4_2-':    { common: 'Sulfato de cobre(II)',    use: 'Sal azul hidratada clásica para cristalización y reactivo de Fehling/Biuret.' },
+      'Fe3+|Cl-':       { common: 'Cloruro de hierro(III)',  use: 'Ácido de Lewis para ensayo de fenoles y grabado de circuitos.' },
+      'Fe3+|SO4_2-':    { common: 'Sulfato de hierro(III)',  use: 'Coagulante y oxidante en disolución acuosa.' },
+      'Ag+|NO3-':       { common: 'Nitrato de plata',        use: 'Reactivo fotosensible para precipitación de haluros (AgCl blanco).' },
+      'Na+|ClO-':       { common: 'Hipoclorito de sodio',    use: 'Principio activo de la lejía (desinfectante y blanqueante).' },
+      'Na+|HCO3-':      { common: 'Bicarbonato de sodio',    use: 'Sal ácida tamponadora y neutralizante suave de derrames ácidos.' },
+      'Ca2+|CO3_2-':    { common: 'Carbonato de calcio',     use: 'Componente principal de la caliza, mármol y tiza.' },
+      'Na+|OH-':        { common: 'Sosa cáustica',           use: 'Base fuerte fundamental para neutralizaciones y saponificación.' },
+      'K+|OH-':         { common: 'Potasa cáustica',          use: 'Base fuerte muy soluble en agua y etanol.' },
+      'Ca2+|OH-':       { common: 'Cal apagada (agua de cal)', use: 'Reactivo clásico para detectar CO₂ (enturbiamiento por CaCO₃).' },
+      'H+|SO4_2-':      { common: 'Ácido sulfúrico',         use: 'Ácido fuerte diprótico y deshidratante por excelencia en laboratorio.' },
+      'H+|NO3-':        { common: 'Ácido nítrico',           use: 'Ácido fuerte oxidante (forma parte del agua regia).' },
+      'H+|Cl-':         { common: 'Ácido clorhídrico',       use: 'Ácido fuerte monoprótico de uso diario en análisis.' },
+      'H+|O2_2-':       { common: 'Agua oxigenada',          use: 'Agente oxidante/reductor cuya descomposición cataliza la catalasa.' },
+      'K+|SCN-':        { common: 'Tiocianato de potasio',   use: 'Detector ultrasensible de iones Fe³⁺ (forma complejo rojo sangre).' },
+      'Na+|CH3COO-':    { common: 'Acetato de sodio',        use: 'Base conjugada del ácido acético para preparar disoluciones tampón.' },
+      'Pb2+|I-':        { common: 'Yoduro de plomo(II)',     use: 'Famoso precipitado dorado cristalino («lluvia de oro»).' },
+      'Ba2+|SO4_2-':    { common: 'Sulfato de bario',        use: 'Sal sumamente insoluble usada como contraste radiológico.' },
+      'NH4+|Cl-':       { common: 'Cloruro de amonio',       use: 'Sal ácida empleada en tampones amoniacales y mezclas frigoríficas.' },
+      'Fe2+|S2-':       { common: 'Sulfuro de hierro(II)',   use: 'Generador de H₂S en el aparato de Kipp al tratarlo con ácido.' },
+      'Pb4+|O2-':       { common: 'Óxido de plomo(IV)',      use: 'Ánodo de las baterías de plomo-ácido.' },
+      'Cu+|O2-':        { common: 'Óxido de cobre(I)',       use: 'Precipitado rojo ladrillo en la prueba de Fehling para azúcares reductores.' },
+      'Na+|C2O4_2-':    { common: 'Oxalato de sodio',        use: 'Patrón primario clásico para estandarizar disoluciones de KMnO₄ en medio ácido.' },
+      'Ca2+|C2O4_2-':   { common: 'Oxalato de calcio',       use: 'Sal muy poco soluble presente en cristales vegetales (rafidios) y cálculos renales.' },
+      'H+|C2O4_2-':     { common: 'Ácido oxálico',           use: 'Ácido dicarboxílico reductor empleado en valoraciones redox y limpieza de óxidos.' }
+    };
+
+    const PRESET_RECIPES = [
+      ['Fe3+', 'SO4_2-', 'Fe₂(SO₄)₃ · Sulfato de hierro(III)'],
+      ['K+',   'MnO4-',  'KMnO₄ · Permanganato de potasio'],
+      ['K+',   'Cr2O7_2-','K₂Cr₂₇ · Dicromato de potasio'],
+      ['Cu2+', 'SO4_2-', 'CuSO₄ · Sulfato de cobre(II)'],
+      ['Na+',  'HCO3-',  'NaHCO₃ · Hidrogenocarbonato de sodio'],
+      ['H+',   'SO4_2-', 'H₂SO₄ · Ácido sulfúrico'],
+      ['Ca2+', 'CO3_2-', 'CaCO₃ · Carbonato de calcio'],
+      ['H+',   'O2_2-',  'H₂O₂ · Peróxido de hidrógeno'],
+      ['Na+',  'ClO-',   'NaClO · Hipoclorito de sodio'],
+      ['Pb4+', 'O2-',    'PbO₂ · Óxido de plomo(IV)'],
+      ['Ca2+', 'OH-',    'Ca(OH)₂ · Hidróxido de calcio'],
+      ['NH4+', 'NO3-',   'NH₄NO₃ · Nitrato de amonio'],
+      ['Na+',  'C2O4_2-','Na₂C₂O₄ · Oxalato de sodio']
+    ];
+
+    // Catálogo ampliado de aplicaciones reales (laboratorio, industria y vida cotidiana)
+    const LAB_APPLICATIONS = {
+      'K+|MnO4-': {
+        apps: ['Valoraciones redox (permanganimetrías) como agente autoindicador.', 'Desinfección de aguas y tratamiento tópico antifúngico.', 'Oxidación de alquenos y alcoholes en síntesis orgánica.'],
+        note: 'Oxidante fuerte: tiñe piel y vidrio de marrón (MnO₂) al reducirse.'
+      },
+      'K+|Cr2O7_2-': {
+        apps: ['Patrón primario en valoraciones redox y determinación de etanol (alcoholímetros antiguos).', 'Limpieza de material de vidrio difícil (mezcla crómica, hoy restringida).', 'Mordiente en tintorería, curtido y fotografía clásica.'],
+        note: 'Tóxico y cancerígeno (Cr(VI)); requiere gestión como residuo peligroso.'
+      },
+      'K+|CrO4_2-': {
+        apps: ['Indicador en el método de Mohr para valorar cloruros (forma Ag₂CrO₄ rojo ladrillo).', 'Inhibidor de corrosión en circuitos cerrados y aleaciones.', 'Pigmento amarillo y reactivo de precipitación de Pb²⁺ y Ba²⁺.'],
+        note: 'Equilibrio cromato/dicromato dependiente del pH (amarillo en básico, naranja en ácido).'
+      },
+      'Pb2+|CrO4_2-': {
+        apps: ['Pigmento amarillo intenso («amarillo de cromo») usado históricamente en pinturas y señalización vial.', 'Ensayo cualitativo de identificación de Pb²⁺ en disolución.'],
+        note: 'Muy insoluble; uso industrial restringido por toxicidad del plomo y Cr(VI).'
+      },
+      'Cu2+|SO4_2-': {
+        apps: ['Preparación de reactivos de Fehling y Biuret (detección de azúcares reductores y proteínas).', 'Fungicida agrícola (caldo bordelés) y algicida en piscinas.', 'Baños electrolíticos de cobreado y prácticas escolares de cristalización.'],
+        note: 'Anhidro es blanco y se vuelve azul al hidratarse (detector de humedad).'
+      },
+      'Fe3+|Cl-': {
+        apps: ['Grabado químico de placas de circuito impreso (PCB) de cobre.', 'Coagulante en estaciones de tratamiento de aguas potables y residuales.', 'Ensayo colorimétrico de fenoles en química orgánica (complejo violeta).'],
+        note: 'Disolución fuertemente ácida por hidrólisis del Fe³⁺.'
+      },
+      'Fe2+|SO4_2-': {
+        apps: ['Corrector de clorosis férrica en jardinería y agricultura.', 'Agente reductor en valoraciones con permanganato o dicromato.', 'Suplemento nutricional contra la anemia ferropénica y tratamiento de aguas.'],
+        note: 'Se oxida gradualmente con el aire a Fe³⁺ tomando tono ocre.'
+      },
+      'Fe3+|SO4_2-': {
+        apps: ['Coagulante industrial en depuración de aguas y lodos.', 'Decapado de aceros inoxidables y mordiente en tintorería.', 'Reactivo en hidrometalurgia (lixiviación de menas de cobre y uranio).'],
+        note: 'Sal muy astringente y de carácter ácido en disolución.'
+      },
+      'Ag+|NO3-': {
+        apps: ['Valoración de haluros (método de Mohr/Volhard) formando precipitados de AgCl, AgBr y AgI.', 'Fabricación de espejos (reacción de Tollens) y emulsiones fotográficas.', 'Cauterización antiséptica en medicina («piedra infernal»).'],
+        note: 'Fotosensible: se guarda en frascos topacio y mancha la piel de negro.'
+      },
+      'Ag+|Cl-': {
+        apps: ['Electrodo de referencia Ag/AgCl en pH-metros y electroquímica.', 'Ensayo cualitativo clásico de detección de iones Cl⁻ o Ag⁺ (precipitado blanco).', 'Lentes fotocromáticas y ventanas transparentes al infrarrojo.'],
+        note: 'Se ennegrece con la luz al descomponerse en plata metálica.'
+      },
+      'Ag+|Br-': {
+        apps: ['Material fotosensible principal en películas y papel fotográfico analógico.', 'Lentes fotocromáticas que se oscurecen ante radiación UV.'],
+        note: 'Precipitado blanco-amarillento insoluble en agua.'
+      },
+      'Ag+|I-': {
+        apps: ['Siembra de nubes para estimular precipitaciones (estructura cristalina similar al hielo).', 'Antiséptico y componente de emulsiones fotográficas rápidas.'],
+        note: 'Precipitado amarillo muy insoluble, incluso en amoníaco.'
+      },
+      'Na+|ClO-': {
+        apps: ['Desinfectante doméstico e industrial (lejía) y potabilización de agua.', 'Blanqueante textil y de pasta de papel.', 'Oxidante suave en reacciones orgánicas (ej. oxidación de alcoholes).'],
+        note: '¡Nunca mezclar con ácidos (HCl) ni amoníaco porque libera gases tóxicos!'
+      },
+      'Ca2+|ClO-': {
+        apps: ['Cloración sólida de piscinas y tratamiento de agua potable («cloro granulado»).', 'Desinfección de superficies hospitalarias e instalaciones alimentarias.'],
+        note: 'Libera ácido hipocloroso activo de forma sostenida.'
+      },
+      'Na+|Cl-': {
+        apps: ['Materia prima del proceso cloro-álcali (obtención de NaOH, Cl₂ e H₂).', 'Suero fisiológico al 0,9%, conservación de alimentos y condimento.', 'Deshielo de carreteras por descenso crioscópico del punto de congelación.'],
+        note: 'Patrón básico de salinidad y electrolito esencial.'
+      },
+      'K+|Cl-': {
+        apps: ['Fertilizante potásico agrícola más utilizado («muriato de potasa»).', 'Puentes salinos en pilas galvánicas y electrolito de electrodos de pH.', 'Sustituto dietético bajo en sodio y reposición médica de potasio.'],
+        note: 'Los iones K⁺ y Cl⁻ tienen movilidades iónicas casi idénticas.'
+      },
+      'Ca2+|Cl-': {
+        apps: ['Agente desecante higroscópico en desecadores y tubos secadores de laboratorio.', 'Salmueras refrigerantes y deshielo eficaz hasta −25 °C.', 'Fijador de firmeza en quesería y conservas vegetales (E-509).'],
+        note: 'Su disolución en agua es fuertemente exotérmica.'
+      },
+      'Na+|HCO3-': {
+        apps: ['Antiácido estomacal y neutralizante seguro de pequeños derrames ácidos en laboratorio.', 'Disoluciones tampón fisiológicas (regulación del pH sanguíneo) y levadura química.', 'Extintores de polvo seco tipo BC y desodorizante.'],
+        note: 'Anfótero: reacciona tanto con ácidos (desprende CO₂) como con bases fuertes.'
+      },
+      'Na+|CO3_2-': {
+        apps: ['Fabricación de vidrio (fundente que rebaja la temperatura de fusión de la sílice).', 'Ablandamiento de aguas duras precipitando Ca²⁺ y Mg²⁺.', 'Patrón primario alcalino en valoraciones ácido-base y detergentes.'],
+        note: 'Conocido históricamente como sosa solvay o barrilla.'
+      },
+      'Ca2+|CO3_2-': {
+        apps: ['Materia prima de cemento, cal viva (CaO), vidrio y neutralización de suelos ácidos.', 'Suplemento de calcio, antiácido y carga mineral en papel, plásticos y dentífricos.', 'Presente de forma natural en mármol, piedra caliza, tiza y cáscaras de huevo.'],
+        note: 'Efervesce vigorosamente con ácidos diluidos liberando CO₂.'
+      },
+      'Li+|CO3_2-': {
+        apps: ['Fármaco estabilizador del estado de ánimo en psiquiatría.', 'Precursor principal para fabricar cátodos de baterías de ion-litio.', 'Fundente en esmaltes cerámicos y vidrios de baja expansión térmica.'],
+        note: 'Su solubilidad disminuye paradójicamente al aumentar la temperatura.'
+      },
+      'Na+|OH-': {
+        apps: ['Base fuerte estándar en valoraciones ácido-base y ajuste de pH.', 'Saponificación de grasas para fabricar jabones duros y biodiésel.', 'Fabricación de papel, aluminio (proceso Bayer) y desatascadores.'],
+        note: 'Muy higroscópico y corrosivo; las disoluciones concentradas atacan el vidrio esmerilado.'
+      },
+      'K+|OH-': {
+        apps: ['Electrolito en pilas alcalinas y acumuladores de níquel-cadmio.', 'Fabricación de jabones blandos/líquidos y reactivo en síntesis orgánica.', 'Absorbente de CO₂ en análisis gravimétrico de gases.'],
+        note: 'Muy soluble tanto en agua como en etanol (potasa alcohólica).'
+      },
+      'Ca2+|OH-': {
+        apps: ['Detección cualitativa de CO₂ («agua de cal» que se enturbia formando CaCO₃).', 'Morteros de construcción, encalado y ajuste de pH en depuradoras.', 'Nixtamalización del maíz y tratamiento dental (endodoncia).'],
+        note: 'Poco soluble en agua; forma una suspensión llamada lechada de cal.'
+      },
+      'Mg2+|OH-': {
+        apps: ['Antiácido suave y laxante osmótico («leche de magnesia»).', 'Retardante de llama ecológico en polímeros y cables eléctricos.', 'Neutralización controlada de aguas residuales ácidas.'],
+        note: 'Base poco soluble que evita subidas bruscas de pH.'
+      },
+      'Al3+|OH-': {
+        apps: ['Antiácido gástrico protector de mucosa y adyuvante en vacunas.', 'Floculante gelatinoso en potabilización de agua para arrastrar turbidez.', 'Retardante de llama en materiales plásticos y textiles.'],
+        note: 'Hidróxido anfótero: se disuelve tanto en ácidos como en exceso de NaOH.'
+      },
+      'H+|SO4_2-': {
+        apps: ['Producción de fertilizantes fosfatados y sulfato de amonio.', 'Electrolito en baterías de plomo-ácido de automóviles.', 'Agente deshidratante, catalizador ácido (nitración/esterificación) y valoraciones.'],
+        note: '¡Regla de seguridad!: verter siempre el ácido lentamente sobre el agua, nunca al revés.'
+      },
+      'H+|NO3-': {
+        apps: ['Fabricación de fertilizantes nitrogenados (nitrato de amonio) y explosivos.', 'Disolución de metales poco reactivos (cobre, plata) y agua regia (con HCl).', 'Reacciones de nitración en química orgánica y pasivación de aceros.'],
+        note: 'Ácido fuerte y oxidante; amarillea con la luz por formación de NO₂.'
+      },
+      'H+|Cl-': {
+        apps: ['Valoraciones ácido-base, ajuste de pH y limpieza de incrustaciones calcáreas (salfumán).', 'Decapado de aceros antes del galvanizado y regeneración de resinas iónicas.', 'Ensayo a la llama (limpieza del hilo de platino) y producción de PVC.'],
+        note: 'En forma concentrada desprende vapores picantes de HCl(g).'
+      },
+      'H+|F-': {
+        apps: ['Grabado y esmerilado del vidrio (reacciona con SiO₂ formando SiF₄).', 'Producción de fluoropolímeros (teflón), refrigerantes y refinado de uranio.'],
+        note: 'Extremadamente peligroso: penetra los tejidos y secuestra calcio (Ca²⁺). Se guarda en plástico.'
+      },
+      'H+|PO4_3-': {
+        apps: ['Regulador de acidez en bebidas de cola (E-338) y tampones fosfato biológicos.', 'Fabricación de fertilizantes fosforados y convertidores de óxido/fosfatado de metales.', 'Medio electrolítico en ciertas pilas de combustible.'],
+        note: 'Ácido triprótico (pKₐ₁ ≈ 2.1, pKₐ₂ ≈ 7.2, pKₐ₃ ≈ 12.3).'
+      },
+      'H+|CH3COO-': {
+        apps: ['Componente principal del vinagre (al 4–8%) y conservante alimentario.', 'Preparación de tampones acetato (pH ≈ 4.7) y síntesis de ésteres aromáticos.', 'Producción de polímeros (acetato de vinilo y celulosa).'],
+        note: 'Puro se llama ácido acético glacial porque solidifica a 16,6 °C.'
+      },
+      'H+|C2O4_2-': {
+        apps: ['Patrón primario reductor en valoraciones redox con permanganato (KMnO₄).', 'Eliminación de manchas de óxido de hierro en textiles, madera y minerales.', 'Tratamiento contra el ácaro Varroa en apicultura y blanqueo de maderas.'],
+        note: 'Tóxico por ingestión porque precipita el calcio sanguíneo como oxalato de calcio.'
+      },
+      'H+|O2_2-': {
+        apps: ['Antiséptico de heridas, desinfección clínica y blanqueo ecológico de papel y cabello.', 'Reactivo oxidante/reductor en laboratorio (ensayo de catalasa en tejidos).', 'Propulsión espacial (monopropelente en concentraciones >85%).'],
+        note: 'Se descompone lentamente en H₂O + O₂ con luz, calor o catalizadores.'
+      },
+      'H+|CN-': {
+        apps: ['Precursor industrial del nylon (adiponitrilo), acrílicos (metacrilato de metilo) y quelantes.', 'Extracción de oro y plata (cianuración en medio básico controlado).'],
+        note: 'Gas/líquido extremadamente tóxico (inhibe la citocromo c oxidasa mitocondrial).'
+      },
+      'H+|S2-': {
+        apps: ['Precipitación selectiva de cationes metálicos en marcha analítica cualitativa.', 'Obtención de azufre elemental (proceso Claus) a partir de gas natural.'],
+        note: 'Gas con olor a huevos podridos y muy tóxico.'
+      },
+      'K+|SCN-': {
+        apps: ['Detector ultrasensible de iones Fe³⁺ formando el complejo rojo sangre [Fe(SCN)(H₂O)₅]²⁺.', 'Valoraciones argentométricas (método de Volhard) para haluros y plata.', 'Síntesis de pesticidas, colorantes y revelado fotográfico.'],
+        note: 'Reacción clásica en prácticas de equilibrio químico (principio de Le Châtelier).'
+      },
+      'Na+|CH3COO-': {
+        apps: ['Preparación de disoluciones tampón ácido acético / acetato en bioquímica.', 'Bolsas térmicas reutilizables («hielo caliente» por cristalización exotérmica sobresaturada).', 'Aditivo alimentario regulador de acidez (E-262).'],
+        note: 'Disolución ligeramente básica por hidrólisis del ion acetato.'
+      },
+      'Pb2+|I-': {
+        apps: ['Demostración química espectacular de «lluvia de oro» por recristalización al enfriar.', 'Detección cualitativa de Pb²⁺ y fabricación de células solares de perovskita (CH₃NH₃PbI₃).'],
+        note: 'Prácticamente insoluble en agua fría, pero soluble en agua hirviendo.'
+      },
+      'Ba2+|SO4_2-': {
+        apps: ['Medio de contraste radiológico opaco a los rayos X en exploraciones digestivas («papilla de bario»).', 'Pigmento blanco de alta densidad (litopón) y carga en pinturas, papel y lodos de perforación.'],
+        note: 'Inocuo en uso médico precisamente porque su Kps (≈ 10⁻¹⁰) impide liberar Ba²⁺ tóxico.'
+      },
+      'Ca2+|SO4_2-': {
+        apps: ['Yeso y escayola de construcción (forma hemihidratada) y vendajes ortopédicos.', 'Fabricación de tizas de pizarra, coagulante del tofu y enmienda de suelos sódicos.'],
+        note: 'Mineral natural muy abundante como aljez o alabastro.'
+      },
+      'Mg2+|SO4_2-': {
+        apps: ['Sales de Epsom en baños relajantes y medicina (prevención de eclampsia y laxante).', 'Fertilizante corrector de carencias de magnesio en cultivos.', 'Agente desecante suave para disolventes orgánicos en laboratorio.'],
+        note: 'Muy soluble en agua formando el heptahidrato.'
+      },
+      'Na+|SO4_2-': {
+        apps: ['Agente desecante inerte por excelencia para secar extractos orgánicos antes de rotavapor.', 'Carga en detergentes en polvo y fabricación de vidrio y pasta kraft de papel.'],
+        note: 'Sal neutra muy estable (sal de Glauber en forma decahidratada).'
+      },
+      'NH4+|Cl-': {
+        apps: ['Tampones amoniacales (NH₃ / NH₄Cl, pH ≈ 9.2) en análisis de dureza y metales.', 'Fundente para soldadura de estaño y electrolito en pilas secas de zinc-carbono.', 'Bolsas de frío instantáneo (disolución fuertemente endotérmica) y expectorante.'],
+        note: 'Sublima fácilmente al calentarse disociándose en NH₃ + HCl.'
+      },
+      'NH4+|NO3-': {
+        apps: ['Fertilizante agrícola de alto contenido en nitrógeno (nítrico + amoniacal).', 'Bolsas de frío instantáneo en botiquines por su disolución endotérmica.', 'Explosivos industriales de minería (ANFO).'],
+        note: 'Comburente: debe almacenarse lejos de combustibles y fuentes de calor.'
+      },
+      'NH4+|SO4_2-': {
+        apps: ['Fertilizante nitrogenado y azufrado que acidifica ligeramente suelos alcalinos.', 'Precipitación fraccionada de proteínas («salting out») en bioquímica.'],
+        note: 'Muy utilizado en purificación de enzimas y anticuerpos.'
+      },
+      'Fe2+|S2-': {
+        apps: ['Generación controlada de gas H₂S en el aparato de Kipp al reaccionar con HCl.', 'Fabricación de vidrio ámbar y pigmento en cerámica.'],
+        note: 'Presente en la naturaleza como pirrotina (la pirita es FeS₂).'
+      },
+      'Pb4+|O2-': {
+        apps: ['Material activo del cátodo (+) en las baterías de plomo-ácido de vehículos.', 'Agente oxidante fuerte en síntesis de colorantes y cerillas.'],
+        note: 'Conductor eléctrico metálico empleado también como ánodo inerte.'
+      },
+      'Cu+|O2-': {
+        apps: ['Precipitado rojo ladrillo que confirma azúcares reductores en la prueba de Fehling/Benedict.', 'Pinturas antiincrustantes para cascos de barcos y pigmento rojo en vidrios/esmaltes.', 'Semiconductor histórico en rectificadores y células solares experimentales.'],
+        note: 'Se oxida lentamente a CuO negro en aire húmedo.'
+      },
+      'Cu2+|O2-': {
+        apps: ['Precursor de sales de cobre y pigmento negro/azul en cerámica y esmaltes.', 'Catalizador de oxidación de hidrocarburos y componente de superconductores de alta Tc.'],
+        note: 'Óxido básico insoluble en agua que se disuelve en ácidos formando sales azules de Cu²⁺.'
+      },
+      'Zn2+|O2-': {
+        apps: ['Pomadas dermatológicas protectoras (cremas solares físicas y para dermatitis).', 'Activador de vulcanización del caucho y pigmento blanco («blanco de zinc»).', 'Varistores de protección eléctrica y semiconductores transparentes.'],
+        note: 'Óxido anfótero y termocrómico: blanco en frío y amarillo al calentarse.'
+      },
+      'Al3+|O2-': {
+        apps: ['Abrasivo industrial (corindón, esmeril) por su dureza 9 en la escala de Mohs.', 'Material refractario en hornos, bujías y soporte de catalizadores.', 'Materia prima electrolítica (proceso Hall-Héroult) para obtener aluminio metálico.'],
+        note: 'En cristal puro con trazas de Cr³⁺ o Fe/Ti forma rubíes y zafiros.'
+      },
+      'Ca2+|O2-': {
+        apps: ['Cal viva para morteros, fabricación de acero (elimina impurezas ácidas) y tratamiento de aguas.', 'Desecante potente de gases y alcoholes en laboratorio.'],
+        note: 'Reacciona exotérmicamente con agua («apagado de la cal») dando Ca(OH)₂.'
+      },
+      'Mn4+|O2-': {
+        apps: ['Catalizador clásico para descomponer rápidamente H₂O₂ en O₂ en prácticas de laboratorio.', 'Despolarizador en pilas alcalinas y de zinc-carbono.', 'Obtención de cloro en laboratorio (reacción con HCl concentrado) y decolorante de vidrio.'],
+        note: 'Mineral natural conocido como pirolusita.'
+      },
+      'Na+|C2O4_2-': {
+        apps: ['Patrón primario para estandarizar disoluciones de KMnO₄ en medio ácido caliente.', 'Anticoagulante en tubos de extracción sanguínea (secuestra Ca²⁺).'],
+        note: 'La valoración con KMnO₄ es autocatalizada por el Mn²⁺ formado.'
+      },
+      'Ca2+|C2O4_2-': {
+        apps: ['Formación de cristales defensivos (rafidios y drusas) en plantas como el ruibarbo o dieffenbachia.', 'Componente principal de la mayoría de los cálculos renales (precipitado muy insoluble).'],
+        note: 'Forma gravimétrica clásica para cuantificar calcio.'
+      },
+      'Na+|F-': {
+        apps: ['Pastas dentífricas y fluoración de aguas para prevenir caries (convierte hidroxiapatita en fluorapatita).', 'Inhibidor de la glucólisis (bloquea la enolasa) en análisis clínicos de glucosa.', 'Fundente en metalurgia y conservante de maderas.'],
+        note: 'Tóxico si se ingiere en cantidades elevadas.'
+      },
+      'K+|I-': {
+        apps: ['Ensayo del almidón (lugol = I₂ + KI) y formación del precipitado «lluvia de oro» con Pb²⁺.', 'Sal yodada para prevenir trastornos tiroideos y comprimidos protectores frente a I-131 radiactivo.', 'Reactivo en yodometrías redox y revelado fotográfico.'],
+        note: 'Solubiliza el yodo sólido I₂ formando el ion triyoduro I₃⁻.'
+      },
+      'Na+|NO3-': {
+        apps: ['Fertilizante nitrogenado («nitrato de Chile») y conservante de carnes curadas (E-251).', 'Sales fundidas para almacenar energía térmica en centrales termosolares.', 'Oxidante en pirotecnia y fabricación de vidrio.'],
+        note: 'Sal muy soluble e higroscópica.'
+      },
+      'K+|NO3-': {
+        apps: ['Componente oxidante de la pólvora negra (con carbón y azufre) y pirotecnia.', 'Fertilizante foliar de alta solubilidad y aditivo curante (salitre).', 'Puentes salinos en electroquímica y dentífricos desensibilizantes.'],
+        note: 'Su solubilidad en agua aumenta enormemente con la temperatura.'
+      },
+      'Na+|NO2-': {
+        apps: ['Conservante antimicrobiano en embutidos (inhibe Clostridium botulinum, E-250).', 'Síntesis de sales de diazonio en la industria de colorantes azoicos.', 'Inhibidor de corrosión en circuitos de refrigeración.'],
+        note: 'Puede actuar como oxidante o como reductor en medio ácido.'
+      },
+      'K+|ClO3-': {
+        apps: ['Generación térmica de oxígeno en el laboratorio (descomposición catalizada por MnO₂).', 'Cabezas de cerillas de seguridad y oxidante en pirotecnia de colores vivos.'],
+        note: 'Oxidante muy enérgico: forma mezclas explosivas con materia orgánica, azufre o fósforo.'
+      },
+      'Pt4+|SO4_2-': {
+        apps: ['Baños electroquímicos de platinado técnico para electrodos y contactos resistentes a corrosión.', 'Precursor de catalizadores heterogéneos de platino en pilas de combustible y convertidores catalíticos.', 'Síntesis de complejos de coordinación de platino(IV) y catálisis homogénea.'],
+        note: 'Compuesto de metal noble; en disolución acuosa tiende a formar complejos sulfato-hidroxo.'
+      },
+      'Pt2+|Cl-': {
+        apps: ['Precursor en la síntesis de fármacos antitumorales basados en platino (como el cisplatino).', 'Preparación de catalizadores de platino soportados sobre alúmina o carbono.'],
+        note: 'Poco soluble en agua pura; se disuelve en HCl formando el complejo [PtCl₄]²⁻.'
+      },
+      'Pt4+|Cl-': {
+        apps: ['Síntesis de ácido hexacloroplatínico (H₂PtCl₆) y catalizadores de hidrogenación/hidrosililación.', 'Preparación de electrodos de platino platinado (electrodo estándar de hidrógeno).'],
+        note: 'Sal muy higroscópica y soluble en agua y acetona.'
+      },
+      'Sn2+|Cl-': {
+        apps: ['Agente reductor clásico en laboratorio (reduce Fe³⁺ a Fe²⁺ y Hg²⁺ a Hg₂Cl₂/Hg).', 'Mordiente en tintorería textil, estañado electrolítico y fabricación de espejos.'],
+        note: 'En disolución se añade HCl y estaño metálico para evitar su hidrólisis y oxidación a Sn⁴⁺.'
+      },
+      'Co2+|Cl-': {
+        apps: ['Indicador visual de humedad (azul cuando está anhidro y rosa al hidratarse [Co(H₂O)₆]²⁺).', 'Tinta simpática o invisible y desecante indicador con gel de sílice.'],
+        note: 'Ejemplo clásico de equilibrio de complejos en 2º de Bachillerato.'
+      },
+      'Na+|SiO3_2-': {
+        apps: ['«Vidrio soluble» para el famoso experimento del jardín químico con sales de metales de transición.', 'Adhesivo inorgánico para cartón, detergentes y sellador de hormigón.'],
+        note: 'Disolución fuertemente alcalina.'
+      },
+      'Ca2+|C4-': {
+        apps: ['Generador instantáneo de gas acetileno (etino, C₂H₂) al reaccionar con agua en lámparas de minero.', 'Desulfurante en siderurgia y síntesis industrial de cianamida cálcica.'],
+        note: '¡Reacciona violentamente con humedad liberando etino inflamable!'
+      },
+      'Li+|H-': {
+        apps: ['Generador ligero de hidrógeno gas (H₂) al reaccionar con agua.', 'Precursor para sintetizar hidruros complejos reductores como LiAlH₄ en química orgánica.'],
+        note: 'Hidruro iónico fuertemente básico y reductor; reacciona vigorosamente con el agua.'
+      }
+    };
+
+    function getCompoundApplications(cat, an, comp) {
+      const key = `${cat.id}|${an.id}`;
+      if (LAB_APPLICATIONS[key]) {
+        return {
+          scope: 'Uso específico verificado',
+          apps: LAB_APPLICATIONS[key].apps,
+          note: LAB_APPLICATIONS[key].note
+        };
+      }
+
+      const apps = [];
+      let note = '';
+
+      if (cat.isH) {
+        if (an.cat === 'oxo') {
+          apps.push(`Oxoácido donador de protones en medio acuoso; su fuerza depende de los oxígenos no protonados (ox. ${an.ox}).`);
+          apps.push(`Precursor directo de las oxisales de tipo ${an.name} mediante neutralización con bases.`);
+          note = 'En laboratorio los oxoácidos con alto estado de oxidación también muestran carácter oxidante.';
+        } else {
+          apps.push(`Ácido hidrácido o binario útil para ajustar pH y atacar metales u óxidos básicos.`);
+          apps.push(`Reactivo de síntesis para obtener las sales de ${an.name} correspondientes.`);
+          note = 'Comprueba su fuerza ácida y desprendimiento de vapores si está concentrado.';
+        }
+      } else if (an.isOxide) {
+        if (cat.fixed && cat.charge <= 2) {
+          apps.push(`Óxido básico iónico: reacciona con agua formando el hidróxido ${cat.genitive} y neutraliza ácidos.`);
+          apps.push(`Empleado en materiales cerámicos, refractarios o como fundente alcalino.`);
+        } else {
+          apps.push(`Óxido metálico útil como pigmento inorgánico, material cerámico o catalizador heterogéneo.`);
+          apps.push(`Precursor metalúrgico y reactivo de partida para obtener sales de ${cat.genitive} al disolverlo en ácido.`);
+        }
+        note = 'En sólidos iónicos binarios con O²⁻ predominan puntos de fusión elevados.';
+      } else if (an.isPeroxide) {
+        apps.push(`Agente oxidante sólido y blanqueante que libera lentamente agua oxigenada (H₂O₂) u O₂ al contacto con agua o ácidos.`);
+        apps.push(`Útil en purificación de aire (absorbe CO₂ liberando O₂ en sistemas cerrados) y tratamiento ambiental.`);
+        note = '¡Atención! Reacciona con humedad y materia orgánica oxidable.';
+      } else if (an.isHydroxide) {
+        apps.push(`Base inorgánica empleada en neutralizaciones, ajuste de pH y precipitación de cationes.`);
+        apps.push(`Si es poco soluble, se forma como precipitado característico en análisis cualitativo del catión ${cat.pretty}.`);
+        note = cat.id === 'Zn2+' || cat.id === 'Al3+' || cat.id === 'Pb2+' || cat.id === 'Cr3+'
+          ? 'Hidróxido anfótero: se redisuelve tanto en medio ácido como en exceso de base fuerte.'
+          : 'Los hidróxidos alcalinos son muy solubles; los de metales de transición suelen precipitar.';
+      } else if (an.isHydride) {
+        apps.push(`Hidruro iónico de carácter fuertemente básico y reductor que desprende H₂(g) al contacto con agua.`);
+        apps.push(`Empleado como desecante enérgico de disolventes anhidros y base no nucleófila en síntesis.`);
+        note = 'Debe manipularse en atmósfera seca alejado de la humedad.';
+      } else if (an.cat === 'hydro') {
+        apps.push(`Sal ácida con capacidad tamponadora (anfótera) para regular el pH en disoluciones acuosas.`);
+        apps.push(`Suele presentar mayor solubilidad en agua que la sal neutra equivalente, útil en formulaciones efervescentes o tampones.`);
+        note = 'El anión aún conserva al menos un hidrógeno ácido ionizable.';
+      } else if (an.id === 'MnO4-' || an.id === 'Cr2O7_2-' || an.id === 'CrO4_2-' || an.id === 'ClO4-' || an.id === 'ClO3-' || an.id === 'ClO-' || an.id === 'BrO3-' || an.id === 'IO3-') {
+        apps.push(`Oxisal con fuerte carácter oxidante por el alto estado de oxidación (${an.ox}) del átomo central del anión.`);
+        apps.push(`Aplicaciones habituales en valoraciones redox, pirotecnia/oxidación química o desinfección según el potencial del medio.`);
+        note = 'Evitar el contacto en seco con sustancias reductoras o materia orgánica.';
+      } else if (an.id === 'C2O4_2-') {
+        apps.push(`Los oxalatos actúan como ligandos bidentados formando complejos estables con metales (como ${cat.genitive}).`);
+        apps.push(`Útil en análisis gravimétrico, eliminación de óxidos y reacciones redox por su carácter reductor suave.`);
+        note = 'Los oxalatos de metales alcalinotérreos y pesados suelen ser muy poco solubles.';
+      } else if (an.id === 'CN-' || an.id === 'SCN-') {
+        apps.push(`Ligando complejo muy fuerte en química de coordinación para estabilizar metales de transición.`);
+        apps.push(`Uso en galvanoplastia, extracción de metales nobles o análisis colorimétrico de cationes.`);
+        note = an.id === 'CN-' ? 'Los cianuros solubles son altamente tóxicos y no deben acidificarse (desprenden HCN).' : 'Los tiocianatos forman complejos coloreados característicos con cationes d.';
+      } else if (an.cat === 'oxo') {
+        apps.push(`Oxisal inorgánica (${an.name}) útil en síntesis preparativa, cristalografía y aporte controlado de iones ${cat.pretty} en disolución.`);
+        apps.push(cat.fixed
+          ? `Las sales de metales alcalinos y amonio suelen ser muy solubles; con alcalinotérreos (como Ca²⁺ o Ba²⁺) suelen precipitar.`
+          : `Al contener un metal de transición o bloque p (${cat.genitive}), puede presentar coloración característica o actividad catalítica.`);
+        note = `Estado de oxidación central en el oxoanión: ${an.ox}.`;
+      } else {
+        apps.push(`Compuesto binario de laboratorio (${an.name}) usado en síntesis inorgánica, catálisis o preparación de disoluciones patrón de ${cat.pretty}.`);
+        apps.push(an.id === 'N3-' || an.id === 'P3-' || an.id === 'C4-'
+          ? `Material cerámico duro o reactivo que se hidroliza con agua liberando gases hidruro (NH₃, PH₃ o hidrocarburos).`
+          : `Los haluros y calcogenuros metálicos se emplean en electroquímica, pigmentos semiconductores o precipitaciones analíticas.`);
+        note = 'Comprueba la solubilidad y el posible carácter ácido por hidrólisis del catión.';
+      }
+
+      return { scope: 'Aplicaciones por familia química', apps, note };
+    }
+
+    // --------------------------------------------------------------------------
+    // 2. CATÁLOGO DE CATIONES DE LABORATORIO (FIJOS Y STOCK VARIABLE)
+    // --------------------------------------------------------------------------
+    const CATIONS = [
+      // Especiales (Ácidos y Amonio)
+      { id:'H+',   sym:'H',   pretty:'H⁺',    charge:1, group:'Especiales', fixed:true,  isH:true,  isPoly:false, genitive:'hidrógeno' },
+      { id:'NH4+', sym:'NH4', pretty:'NH₄⁺',  charge:1, group:'Especiales', fixed:true,  isH:false, isPoly:true,  genitive:'amonio' },
+
+      // Monovalentes / Valencia Fija (Sin número romano en Stock)
+      { id:'Li+',  sym:'Li',  pretty:'Li⁺',   charge:1, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'litio' },
+      { id:'Na+',  sym:'Na',  pretty:'Na⁺',   charge:1, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'sodio' },
+      { id:'K+',   sym:'K',   pretty:'K⁺',    charge:1, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'potasio' },
+      { id:'Rb+',  sym:'Rb',  pretty:'Rb⁺',   charge:1, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'rubidio' },
+      { id:'Cs+',  sym:'Cs',  pretty:'Cs⁺',   charge:1, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'cesio' },
+      { id:'Ag+',  sym:'Ag',  pretty:'Ag⁺',   charge:1, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'plata' },
+      { id:'Be2+', sym:'Be',  pretty:'Be²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'berilio' },
+      { id:'Mg2+', sym:'Mg',  pretty:'Mg²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'magnesio' },
+      { id:'Ca2+', sym:'Ca',  pretty:'Ca²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'calcio' },
+      { id:'Sr2+', sym:'Sr',  pretty:'Sr²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'estroncio' },
+      { id:'Ba2+', sym:'Ba',  pretty:'Ba²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'bario' },
+      { id:'Zn2+', sym:'Zn',  pretty:'Zn²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'zinc' },
+      { id:'Cd2+', sym:'Cd',  pretty:'Cd²⁺',  charge:2, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'cadmio' },
+      { id:'Al3+', sym:'Al',  pretty:'Al³⁺',  charge:3, group:'Monovalentes (Fijos)', fixed:true, isPoly:false, genitive:'aluminio' },
+
+      // Valencia Variable (Sistema Stock con número romano)
+      { id:'Cu+',  sym:'Cu',  pretty:'Cu⁺',   charge:1, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'cobre(I)' },
+      { id:'Cu2+', sym:'Cu',  pretty:'Cu²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'cobre(II)' },
+      { id:'Hg+',  sym:'Hg',  pretty:'Hg⁺',   charge:1, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'mercurio(I)' },
+      { id:'Hg2+', sym:'Hg',  pretty:'Hg²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'mercurio(II)' },
+      { id:'Au+',  sym:'Au',  pretty:'Au⁺',   charge:1, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'oro(I)' },
+      { id:'Au3+', sym:'Au',  pretty:'Au³⁺',  charge:3, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'oro(III)' },
+      { id:'Fe2+', sym:'Fe',  pretty:'Fe²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'hierro(II)' },
+      { id:'Fe3+', sym:'Fe',  pretty:'Fe³⁺',  charge:3, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'hierro(III)' },
+      { id:'Co2+', sym:'Co',  pretty:'Co²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'cobalto(II)' },
+      { id:'Co3+', sym:'Co',  pretty:'Co³⁺',  charge:3, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'cobalto(III)' },
+      { id:'Ni2+', sym:'Ni',  pretty:'Ni²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'níquel(II)' },
+      { id:'Ni3+', sym:'Ni',  pretty:'Ni³⁺',  charge:3, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'níquel(III)' },
+      { id:'Cr2+', sym:'Cr',  pretty:'Cr²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'cromo(II)' },
+      { id:'Cr3+', sym:'Cr',  pretty:'Cr³⁺',  charge:3, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'cromo(III)' },
+      { id:'Mn2+', sym:'Mn',  pretty:'Mn²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'manganeso(II)' },
+      { id:'Mn4+', sym:'Mn',  pretty:'Mn⁴⁺',  charge:4, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'manganeso(IV)' },
+      { id:'Sn2+', sym:'Sn',  pretty:'Sn²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'estaño(II)' },
+      { id:'Sn4+', sym:'Sn',  pretty:'Sn⁴⁺',  charge:4, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'estaño(IV)' },
+      { id:'Pb2+', sym:'Pb',  pretty:'Pb²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'plomo(II)' },
+      { id:'Pb4+', sym:'Pb',  pretty:'Pb⁴⁺',  charge:4, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'plomo(IV)' },
+      { id:'Pt2+', sym:'Pt',  pretty:'Pt²⁺',  charge:2, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'platino(II)' },
+      { id:'Pt4+', sym:'Pt',  pretty:'Pt⁴⁺',  charge:4, group:'Stock (Variables)', fixed:false, isPoly:false, genitive:'platino(IV)' }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 3. MOTOR DE FORMULACIÓN Y NOMENCLATURA STOCK
+    // --------------------------------------------------------------------------
+    function gcd(a, b) {
+      let x = Math.abs(a), y = Math.abs(b);
+      while (y) { const t = y; y = x % y; x = t; }
+      return x || 1;
+    }
+
+    function isChemicallyValidCombo(cat, an) {
+      if (cat.isH) {
+        if (an.isOxide || an.isHydroxide || an.isHydride || an.cat === 'hydro') return false;
+        if (an.id === 'N3-' || an.id === 'P3-' || an.id === 'C4-') return false;
+        return true;
+      }
+      if (cat.id === 'NH4+') {
+        if (an.isOxide || an.isPeroxide || an.isHydroxide || an.isHydride) return false;
+        if (an.id === 'N3-' || an.id === 'P3-' || an.id === 'C4-') return false;
+        return true;
+      }
+      if (an.isPeroxide) {
+        return (cat.fixed && cat.charge <= 2 && cat.id !== 'Be2+') || cat.id === 'Cu2+';
+      }
+      if (an.id === 'C4-' || an.id === 'N3-' || an.id === 'P3-') {
+        return cat.fixed && cat.charge <= 3;
+      }
+      if (an.isHydride) {
+        return cat.fixed || cat.charge <= 3;
+      }
+      return true;
+    }
+
+    function buildCompound(cat, an) {
+      const key = `${cat.id}|${an.id}`;
+      const hi = LAB_HIGHLIGHTS[key];
+      const g = gcd(cat.charge, an.charge);
+      const subCat = an.charge / g;
+      const subAn = cat.charge / g;
+
+      let prettyFormula = '';
+      let asciiFormula = '';
+      const altAsciiFormulas = [];
+      let stockName = '';
+      let tradName = hi ? hi.common : '—';
+      let typeLabel = '';
+      let familyKey = 'oxisal';
+      const acceptedNames = [];
+
+      if (cat.isH) {
+        if (an.isOxide || an.isHydroxide) {
+          prettyFormula = 'H₂O';
+          asciiFormula = 'H2O';
+          stockName = 'agua (óxido de hidrógeno)';
+          tradName = 'Agua';
+          typeLabel = 'Óxido de Hidrógeno';
+          familyKey = 'hidrox_ox';
+          acceptedNames.push('agua', 'oxido de hidrogeno', 'monoxido de dihidrogeno');
+        } else if (an.isHydride) {
+          prettyFormula = 'H₂';
+          asciiFormula = 'H2';
+          stockName = 'dihidrógeno';
+          tradName = 'Hidrógeno molecular';
+          typeLabel = 'Sustancia Simple';
+          familyKey = 'hidrox_ox';
+          acceptedNames.push('hidrogeno', 'dihidrogeno');
+        } else if (an.isPeroxide) {
+          prettyFormula = 'H₂O₂';
+          asciiFormula = 'H2O2';
+          stockName = 'peróxido de hidrógeno';
+          tradName = 'Agua oxigenada';
+          typeLabel = 'Peróxido';
+          familyKey = 'hidrox_ox';
+          acceptedNames.push('peroxido de hidrogeno', 'agua oxigenada', 'dioxido de dihidrogeno');
+        } else if (an.isAcetate) {
+          prettyFormula = 'CH₃COOH';
+          asciiFormula = 'CH3COOH';
+          altAsciiFormulas.push('C2H4O2', 'HC2H3O2', 'CH3CO2H', 'HCH3COO');
+          stockName = 'ácido acético';
+          tradName = 'Ácido etanoico (vinagre)';
+          typeLabel = 'Ácido Orgánico';
+          familyKey = 'acido';
+          acceptedNames.push('acido acetico', 'acido etanoico', 'acetato de hidrogeno', 'etanoato de hidrogeno');
+        } else if (an.isOxalate) {
+          prettyFormula = 'H₂C₂O₄';
+          asciiFormula = 'H2C2O4';
+          altAsciiFormulas.push('HOOCCOOH', 'C2H2O4');
+          stockName = 'ácido oxálico';
+          tradName = 'Ácido etanodioico';
+          typeLabel = 'Ácido Dicarboxílico';
+          familyKey = 'acido';
+          acceptedNames.push('acido oxalico', 'acido etanodioico', 'oxalato de hidrogeno');
+        } else {
+          const hPrefPretty = an.charge > 1 ? `H${toSub(an.charge)}` : 'H';
+          const hPrefAscii = an.charge > 1 ? `H${an.charge}` : 'H';
+          prettyFormula = hPrefPretty + formatAsciiToPretty(an.sym);
+          asciiFormula = hPrefAscii + an.sym;
+          stockName = an.acidName || `${an.name} de hidrógeno`;
+          if (an.cat === 'oxo') {
+            typeLabel = 'Ácido Oxoácido';
+            tradName = (an.altAcid && an.altAcid[0]) || an.acidName;
+            acceptedNames.push(stockName, `${an.name} de hidrogeno`);
+            if (an.altAcid) an.altAcid.forEach(a => acceptedNames.push(a));
+            if (an.iupacOxo) acceptedNames.push(`${an.iupacOxo} de hidrogeno`);
+          } else {
+            typeLabel = 'Ácido Hidrácido / Binario';
+            tradName = `${an.name} de hidrógeno`;
+            acceptedNames.push(stockName, tradName);
+            if (an.altAcid) an.altAcid.forEach(a => acceptedNames.push(a));
+            if (an.altNames) an.altNames.forEach(a => acceptedNames.push(`${a} de hidrogeno`));
+          }
+          familyKey = 'acido';
+        }
+      } else {
+        const catPrettySym = formatAsciiToPretty(cat.sym);
+        const catPartPretty = (cat.isPoly && subCat > 1 ? `(${catPrettySym})` : catPrettySym) + (subCat > 1 ? toSub(subCat) : '');
+        const catPartAscii = (cat.isPoly && subCat > 1 ? `(${cat.sym})` : cat.sym) + (subCat > 1 ? String(subCat) : '');
+
+        const anPrettySym = formatAsciiToPretty(an.sym);
+        const anPartPretty = (an.isPoly && subAn > 1 ? `(${anPrettySym})` : anPrettySym) + (subAn > 1 ? toSub(subAn) : '');
+        const anPartAscii = (an.isPoly && subAn > 1 ? `(${an.sym})` : an.sym) + (subAn > 1 ? String(subAn) : '');
+
+        prettyFormula = catPartPretty + anPartPretty;
+        asciiFormula = catPartAscii + anPartAscii;
+
+        if (an.isAcetate) {
+          const altPretty = `${anPartAscii}${catPartAscii}`;
+          altAsciiFormulas.push(altPretty);
+        }
+
+        stockName = `${an.name} de ${cat.genitive}`;
+        acceptedNames.push(stockName);
+        if (an.altName) acceptedNames.push(`${an.altName} de ${cat.genitive}`);
+        if (an.altNames) an.altNames.forEach(a => acceptedNames.push(`${a} de ${cat.genitive}`));
+        if (an.tradName) {
+          acceptedNames.push(`${an.tradName} de ${cat.genitive}`);
+          if (!hi) tradName = `${an.tradName.charAt(0).toUpperCase() + an.tradName.slice(1)} de ${cat.genitive}`;
+        }
+        if (an.iupacOxo) acceptedNames.push(`${an.iupacOxo} de ${cat.genitive}`);
+
+        if (an.cat === 'oxo') {
+          familyKey = 'oxisal';
+          typeLabel = 'Oxisal Neutra';
+        } else if (an.cat === 'hydro') {
+          familyKey = 'acida_sal';
+          typeLabel = 'Sal Ácida (Hidrogenosal)';
+        } else if (an.isOxide) {
+          familyKey = 'hidrox_ox';
+          typeLabel = 'Óxido Metálico';
+        } else if (an.isPeroxide) {
+          familyKey = 'hidrox_ox';
+          typeLabel = 'Peróxido';
+        } else if (an.isHydroxide) {
+          familyKey = 'hidrox_ox';
+          typeLabel = 'Hidróxido';
+        } else {
+          familyKey = 'binaria';
+          typeLabel = an.isHydride ? 'Hidruro Metálico' : (an.isPoly ? 'Sal de Anión Especial' : 'Sal Binaria');
+        }
+      }
+
+      const sysNote = hi
+        ? hi.use
+        : (an.iupacOxo ? `IUPAC sistemática: ${an.iupacOxo} de ${cat.genitive}` : `Compuesto neutro (${typeLabel.toLowerCase()}).`);
+
+      return {
+        cat, an, gcdVal: g, subCat, subAn,
+        prettyFormula, asciiFormula, altAsciiFormulas,
+        stockName, tradName, sysNote,
+        typeLabel, familyKey, acceptedNames
+      };
+    }
+
+    const VALID_POOL = [];
+    CATIONS.forEach(cat => {
+      ANIONS.forEach(an => {
+        if (isChemicallyValidCombo(cat, an)) {
+          const key = `${cat.id}|${an.id}`;
+          VALID_POOL.push({ key, cat, an, isPriority: Boolean(LAB_HIGHLIGHTS[key]) });
+        }
+      });
+    });
+
+    // --------------------------------------------------------------------------
+    // 4. ESTADO GLOBAL Y ARRANQUE SEGURO
+    // --------------------------------------------------------------------------
+    const state = {
+      activeTab: 'lab',
+      labCatId: 'Fe3+',
+      labAnId: 'SO4_2-',
+      catGroupFilter: 'Todos',
+      anGroupFilter: 'Todos',
+      quizFamily: 'all',
+      quizModePref: 'mixed',
+      quizAttempt: 1,
+      quizAnsweredCount: 0,
+      quizScore: 0,
+      quizStreak: 0,
+      quizSeenKeys: new Set(),
+      quizCurrent: null,
+      quizAnswered: false,
+      recognition: null,
+      isListening: false,
+      micShouldStayOn: false,
+      isSpeakingTTS: false,
+      voiceContinuous: true,
+      isAndroid: /Android/i.test(navigator.userAgent || ''),
+      voiceBaselineIndex: 0,
+      voiceLastResultsLen: 0,
+      voiceCommittedChunks: [],
+      voiceCurrentRunFinalChunks: [],
+      voiceCurrentRunFallback: [],
+      voiceSubmitTimer: null
+    };
+
+    function startInorganicApp() {
+      try {
+        setupTabs();
+        setupLabTab();
+        renderGuiaTab();
+        setupRetosTab();
+        initSpeechRecognition();
+        const poolBadge = document.getElementById('quiz-pool-badge');
+        if (poolBadge) poolBadge.textContent = `${VALID_POOL.length} compuestos posibles`;
+      } catch (err) {
+        console.error(err);
+        showToast('Error al inicializar el simulador: ' + err.message, '⚠️');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', startInorganicApp);
+    } else {
+      startInorganicApp();
+    }
+
+    function showToast(msg, icon = 'ℹ️') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+
+    function setupTabs() {
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          state.activeTab = target;
+          document.querySelectorAll('.main-tab').forEach(b => {
+            b.className = 'main-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap';
+          });
+          btn.className = 'main-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-cyan-500 text-slate-950 shadow-sm whitespace-nowrap';
+
+          ['lab', 'guia', 'retos', 'reglas'].forEach(v => {
+            const el = document.getElementById(`view-${v}`);
+            if (el) el.classList.toggle('hidden', v !== target);
+          });
+
+          if (target !== 'retos' && state.isListening) {
+            stopVoiceListening();
+          }
+        });
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. PESTAÑA 1: LABORATORIO CONSTRUCTOR (CATIÓN + ANIÓN)
+    // --------------------------------------------------------------------------
+    function setupLabTab() {
+      const pBar = document.getElementById('lab-presets-bar');
+      pBar.innerHTML = PRESET_RECIPES.map(([cid, aid, label]) => `
+        <button data-cid="${cid}" data-aid="${aid}" class="lab-preset-btn px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-chem text-slate-200 transition">
+          ${label}
+        </button>
+      `).join('');
+
+      pBar.querySelectorAll('.lab-preset-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.labCatId = b.dataset.cid;
+          state.labAnId = b.dataset.aid;
+          renderLabSelectors();
+          renderLabResult();
+        });
+      });
+
+      document.getElementById('btn-lab-random').addEventListener('click', () => {
+        const pick = VALID_POOL[Math.floor(Math.random() * VALID_POOL.length)];
+        state.labCatId = pick.cat.id;
+        state.labAnId = pick.an.id;
+        renderLabSelectors();
+        renderLabResult();
+      });
+
+      document.getElementById('btn-lab-speak').addEventListener('click', () => {
+        const cat = CATIONS.find(c => c.id === state.labCatId);
+        const an = ANIONS.find(a => a.id === state.labAnId);
+        const comp = buildCompound(cat, an);
+        speakSpanish(comp.stockName);
+      });
+
+      renderLabSelectors();
+      renderLabResult();
+    }
+
+    function renderLabSelectors() {
+      const catGroups = ['Todos', 'Especiales', 'Monovalentes (Fijos)', 'Stock (Variables)'];
+      const cgBar = document.getElementById('cat-group-tabs');
+      cgBar.innerHTML = catGroups.map(g => `
+        <button data-cg="${g}" class="cg-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold transition ${
+          state.catGroupFilter === g ? 'bg-cyan-500 text-slate-950 font-bold' : 'bg-slate-950 text-slate-400 hover:text-white'
+        }">${g}</button>
+      `).join('');
+      cgBar.querySelectorAll('.cg-btn').forEach(b => {
+        b.addEventListener('click', () => { state.catGroupFilter = b.dataset.cg; renderLabSelectors(); });
+      });
+
+      const catGrid = document.getElementById('lab-cations-grid');
+      const filteredCats = state.catGroupFilter === 'Todos' ? CATIONS : CATIONS.filter(c => c.group === state.catGroupFilter);
+      catGrid.innerHTML = filteredCats.map(c => {
+        const act = c.id === state.labCatId;
+        return `
+          <button data-cid="${c.id}" class="cat-item p-2 rounded-xl border text-center transition ${
+            act ? 'bg-cyan-500/20 border-cyan-400 text-white shadow' : 'bg-slate-950/75 border-slate-800 text-slate-300 hover:bg-slate-800'
+          }">
+            <div class="font-chem text-xs font-extrabold ${act ? 'text-cyan-300' : 'text-white'}">${c.pretty}</div>
+            <div class="text-[10px] text-slate-400 truncate mt-0.5">${c.genitive}</div>
+          </button>
+        `;
+      }).join('');
+      catGrid.querySelectorAll('.cat-item').forEach(b => {
+        b.addEventListener('click', () => {
+          state.labCatId = b.dataset.cid;
+          renderLabSelectors();
+          renderLabResult();
+        });
+      });
+
+      const anGroups = [
+        { k: 'Todos', l: 'Todos' },
+        { k: 'oxo', l: 'Oxoaniones' },
+        { k: 'mono', l: 'Monoatómicos' },
+        { k: 'special', l: 'Especiales' },
+        { k: 'hydro', l: 'Aniones Ácidos' }
+      ];
+      const agBar = document.getElementById('an-group-tabs');
+      agBar.innerHTML = anGroups.map(g => `
+        <button data-ag="${g.k}" class="ag-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold transition ${
+          state.anGroupFilter === g.k ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-slate-950 text-slate-400 hover:text-white'
+        }">${g.l}</button>
+      `).join('');
+      agBar.querySelectorAll('.ag-btn').forEach(b => {
+        b.addEventListener('click', () => { state.anGroupFilter = b.dataset.ag; renderLabSelectors(); });
+      });
+
+      const anGrid = document.getElementById('lab-anions-grid');
+      const filteredAns = state.anGroupFilter === 'Todos' ? ANIONS : ANIONS.filter(a => a.cat === state.anGroupFilter);
+      anGrid.innerHTML = filteredAns.map(a => {
+        const act = a.id === state.labAnId;
+        return `
+          <button data-aid="${a.id}" class="an-item p-2 rounded-xl border text-left transition ${
+            act ? 'bg-amber-500/20 border-amber-400 text-white shadow' : 'bg-slate-950/75 border-slate-800 text-slate-300 hover:bg-slate-800'
+          }">
+            <div class="font-chem text-xs font-extrabold ${act ? 'text-amber-300' : 'text-white'}">${a.pretty}</div>
+            <div class="text-[10px] text-slate-400 truncate mt-0.5">${a.name}</div>
+          </button>
+        `;
+      }).join('');
+      anGrid.querySelectorAll('.an-item').forEach(b => {
+        b.addEventListener('click', () => {
+          state.labAnId = b.dataset.aid;
+          renderLabSelectors();
+          renderLabResult();
+        });
+      });
+    }
+
+    function renderLabResult() {
+      const cat = CATIONS.find(c => c.id === state.labCatId);
+      const an = ANIONS.find(a => a.id === state.labAnId);
+      if (!cat || !an) return;
+
+      document.getElementById('lab-cat-badge').textContent = cat.pretty;
+      document.getElementById('lab-an-badge').textContent = an.pretty;
+
+      const comp = buildCompound(cat, an);
+
+      document.getElementById('lab-comp-type').textContent = comp.typeLabel;
+      document.getElementById('lab-bottle-formula').textContent = comp.prettyFormula;
+      document.getElementById('lab-bottle-ox').textContent = `Catión: +${cat.charge} · Anión: ${an.charge}−`;
+
+      document.getElementById('lab-stock-name').textContent = comp.stockName;
+      const valTag = document.getElementById('lab-stock-valence-tag');
+      if (cat.isH) {
+        valTag.textContent = 'Nomenclatura Ácida';
+        valTag.className = 'text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 font-semibold';
+      } else if (cat.fixed) {
+        valTag.textContent = 'Valencia única (sin nº romano)';
+        valTag.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold';
+      } else {
+        valTag.textContent = `Valencia variable: Stock (${ROMANS[cat.charge]})`;
+        valTag.className = 'text-[10px] px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 font-semibold';
+      }
+
+      document.getElementById('lab-trad-name').textContent = comp.tradName;
+      document.getElementById('lab-sys-note').textContent = comp.sysNote || 'Combinación iónica/covalente neutra.';
+
+      const appInfo = getCompoundApplications(cat, an, comp);
+      document.getElementById('lab-apps-scope').textContent = appInfo.scope;
+      document.getElementById('lab-apps-list').innerHTML = appInfo.apps.map(item => `<li>${item}</li>`).join('');
+      document.getElementById('lab-apps-safety').innerHTML = `<strong>Nota práctica:</strong> ${appInfo.note}`;
+
+      let exp = '';
+      if (cat.isH) {
+        exp = `Al combinar <strong>${cat.pretty}</strong> con el anión <strong>${an.pretty} (${an.name})</strong> se necesitan <strong>${an.charge}</strong> protones para neutralizar la carga ${an.charge}−, formando <strong>${comp.prettyFormula}</strong>.`;
+        if (an.isPeroxide) {
+          exp += ` <span class="text-rose-300">Importante: es un peróxido (O₂²⁻), por lo que NO se simplifica a HO.</span>`;
+        } else if (an.cat === 'oxo') {
+          exp += ` Aplicando la regla del PDF (<em>-ato → -ico, -ito → -oso</em>), pasa a llamarse <strong>${comp.stockName}</strong>.`;
+        }
+      } else {
+        const rawUnSimplified = `${cat.isPoly && an.charge > 1 ? `(${formatAsciiToPretty(cat.sym)})` : formatAsciiToPretty(cat.sym)}${an.charge > 1 ? toSub(an.charge) : ''}${an.isPoly && cat.charge > 1 ? `(${formatAsciiToPretty(an.sym)})` : formatAsciiToPretty(an.sym)}${cat.charge > 1 ? toSub(cat.charge) : ''}`;
+        exp = `1º Catión (<strong>${cat.pretty}</strong>) y 2º Anión (<strong>${an.pretty}</strong>). Al cruzar las cargas (${cat.charge} y ${an.charge})`;
+        if (comp.gcdVal > 1) {
+          exp += ` obtenemos <span class="font-chem text-slate-400">${rawUnSimplified}</span> y al simplificar entre ${comp.gcdVal} resulta <strong class="font-chem text-emerald-300">${comp.prettyFormula}</strong>.`;
+        } else {
+          exp += ` obtenemos directamente <strong class="font-chem text-emerald-300">${comp.prettyFormula}</strong>.`;
+        }
+        if (an.isPeroxide && comp.subAn === 1) {
+          exp += ` <span class="text-rose-300">El subíndice 2 interno del ion peróxido O₂²⁻ es indivisible y se conserva siempre.</span>`;
+        }
+        exp += cat.fixed
+          ? ` Como ${cat.genitive} tiene valencia única (+${cat.charge}), en Stock NO se pone número romano.`
+          : ` Como este metal tiene varios estados de oxidación, en Stock indicamos su carga <strong>(${ROMANS[cat.charge]})</strong>.`;
+      }
+      document.getElementById('lab-step-explanation').innerHTML = exp;
+
+      drawLabMechanismSVG(cat, an, comp);
+    }
+
+    function drawLabMechanismSVG(cat, an, comp) {
+      const svg = document.getElementById('svg-lab-mechanism');
+      const n = cat.charge, m = an.charge;
+      const g = comp.gcdVal;
+      const rawCatPretty = formatAsciiToPretty(cat.sym);
+      const rawAnPretty = formatAsciiToPretty(an.sym);
+      const unsimpStr = `${cat.isPoly && m > 1 ? `(${rawCatPretty})` : rawCatPretty}${m > 1 ? toSub(m) : ''}${an.isPoly && n > 1 ? `(${rawAnPretty})` : rawAnPretty}${n > 1 ? toSub(n) : ''}`;
+
+      const html = `
+        <defs>
+          <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+          </marker>
+          <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+          </marker>
+        </defs>
+
+        <text x="145" y="26" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">1. Iones y cruce de cargas</text>
+
+        <rect x="42" y="48" width="94" height="58" rx="12" fill="#082f49" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="89" y="83" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono, monospace" font-size="22" font-weight="800">${cat.pretty}</text>
+
+        <text x="155" y="83" text-anchor="middle" fill="#64748b" font-size="18" font-weight="800">+</text>
+
+        <rect x="174" y="48" width="112" height="58" rx="12" fill="#451a03" stroke="#fbbf24" stroke-width="1.8" />
+        <text x="230" y="83" text-anchor="middle" fill="#fef08a" font-family="JetBrains Mono, monospace" font-size="20" font-weight="800">${an.pretty}</text>
+
+        <path d="M 105 110 Q 155 152 215 170" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="4 3" marker-end="url(#arr-cyan)" />
+        <path d="M 215 110 Q 165 152 105 170" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-dasharray="4 3" marker-end="url(#arr-amber)" />
+
+        <rect x="64" y="175" width="196" height="40" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.4" />
+        <text x="162" y="200" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700">
+          ${g > 1 ? `${unsimpStr} (÷ ${g})` : unsimpStr}
+        </text>
+
+        <line x1="298" y1="125" x2="408" y2="125" stroke="#34d399" stroke-width="3.2" marker-end="url(#arr-green)" />
+        <text x="353" y="110" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">
+          ${g > 1 ? `Simplifica ÷${g}` : (comp.subAn > 1 && an.isPoly ? 'Con paréntesis' : 'Neutro (0)')}
+        </text>
+
+        <text x="572" y="26" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">2. Fórmula y Balance de Carga Neta = 0</text>
+        <g class="anim-cross">
+          <rect x="424" y="48" width="292" height="104" rx="16" fill="#064e3b" fill-opacity="0.35" stroke="#10b981" stroke-width="2.2" />
+          <text x="570" y="106" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="34" font-weight="800">${comp.prettyFormula}</text>
+          <text x="570" y="138" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="700">${comp.stockName}</text>
+        </g>
+
+        <rect x="424" y="168" width="292" height="47" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.3" />
+        <text x="570" y="188" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="11">
+          Carga: ${comp.subCat}×(+${n}) + ${comp.subAn}×(−${m}) = +${comp.subCat * n} − ${comp.subAn * m} = 0
+        </text>
+        <text x="570" y="206" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="600">
+          ${an.isPoly && comp.subAn > 1 ? 'Anión poliatómico con subíndice > 1 ⇒ lleva paréntesis' : 'Compuesto eléctricamente neutro'}
+        </text>
+      `;
+
+      svg.innerHTML = html;
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. PESTAÑA 2: GUÍA COMPLETA DEL PDF (INTERACTIVA)
+    // --------------------------------------------------------------------------
+    function renderGuiaTab() {
+      const oxoGroupsOrder = ['G6 · Cr', 'G7 · Mn', 'G13 · B', 'G14 · C, Si', 'G15 · N, P, As', 'G16 · S, Se, Te', 'G17 · Cl, Br, I'];
+      const oxoCont = document.getElementById('guia-oxo-groups');
+
+      oxoCont.innerHTML = oxoGroupsOrder.map(gName => {
+        const items = ANIONS.filter(a => a.cat === 'oxo' && a.group === gName);
+        const col = items[0]?.color || '#38bdf8';
+        return `
+          <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-2.5 space-y-2">
+            <div class="rounded-xl px-2.5 py-1.5 text-center font-extrabold text-xs text-slate-950" style="background:${col}">
+              ${gName}
+            </div>
+            <div class="space-y-1.5">
+              ${items.map(a => `
+                <button data-aid="${a.id}" class="guia-an-btn w-full text-left p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-400/50 transition">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-chem text-xs font-extrabold text-white">${a.pretty}</span>
+                    <span class="font-chem text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">${a.ox}</span>
+                  </div>
+                  <div class="text-[11px] font-semibold text-cyan-200 capitalize mt-0.5">${a.name}</div>
+                  ${a.altName ? `<div class="text-[10px] text-slate-400">(${a.altName})</div>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const monoCont = document.getElementById('guia-mono-grid');
+      const monoAndSpec = ANIONS.filter(a => a.cat === 'mono' || a.cat === 'special');
+      monoCont.innerHTML = monoAndSpec.map(a => `
+        <button data-aid="${a.id}" class="guia-an-btn text-left p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-emerald-400/50 transition">
+          <div class="flex items-center justify-between">
+            <span class="font-chem text-xs sm:text-sm font-extrabold text-emerald-300">${a.pretty}</span>
+            <span class="text-[10px] font-chem px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${a.charge}−</span>
+          </div>
+          <div class="text-xs font-semibold text-white capitalize mt-0.5">${a.name}</div>
+          <div class="text-[10px] text-slate-400">${a.group}</div>
+        </button>
+      `).join('');
+
+      const hydCont = document.getElementById('guia-hydrogen-grid');
+      const hyds = ANIONS.filter(a => a.cat === 'hydro');
+      hydCont.innerHTML = hyds.map(a => `
+        <button data-aid="${a.id}" class="guia-an-btn text-left p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-fuchsia-400/50 transition">
+          <div class="flex items-center justify-between">
+            <span class="font-chem text-xs sm:text-sm font-extrabold text-fuchsia-300">${a.pretty}</span>
+            <span class="text-[10px] font-chem text-slate-400">${a.parent}</span>
+          </div>
+          <div class="text-xs font-semibold text-white capitalize mt-0.5">${a.name}</div>
+          <div class="text-[10px] text-amber-300">Trad.: ${a.tradName}</div>
+        </button>
+      `).join('');
+
+      const catCont = document.getElementById('guia-cations-grid');
+      catCont.innerHTML = CATIONS.map(c => `
+        <button data-cid="${c.id}" class="guia-cat-btn text-center p-2 rounded-xl bg-slate-950/80 hover:bg-slate-800 border ${
+          c.fixed ? 'border-cyan-500/30' : 'border-fuchsia-500/35'
+        } transition">
+          <div class="font-chem text-xs font-extrabold ${c.fixed ? 'text-cyan-300' : 'text-fuchsia-300'}">${c.pretty}</div>
+          <div class="text-[10px] text-slate-300 truncate mt-0.5">${c.genitive}</div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.guia-an-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.labAnId = b.dataset.aid;
+          renderLabSelectors();
+          renderLabResult();
+          document.querySelector('[data-tab="lab"]').click();
+          showToast('Anión cargado en el laboratorio.', '🧪');
+        });
+      });
+      document.querySelectorAll('.guia-cat-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.labCatId = b.dataset.cid;
+          renderLabSelectors();
+          renderLabResult();
+          document.querySelector('[data-tab="lab"]').click();
+          showToast('Catión cargado en el laboratorio.', '🧪');
+        });
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. PESTAÑA 3: BANCO DE RETOS ALEATORIO (NO CÍCLICO) + RECONOCIMIENTO DE VOZ
+    // --------------------------------------------------------------------------
+    function setupRetosTab() {
+      document.getElementById('sel-quiz-family').addEventListener('change', (e) => {
+        state.quizFamily = e.target.value;
+        generateNextQuizProblem();
+      });
+      document.getElementById('sel-quiz-mode').addEventListener('change', (e) => {
+        state.quizModePref = e.target.value;
+        generateNextQuizProblem();
+      });
+
+      document.getElementById('btn-submit-name').addEventListener('click', checkNameAnswer);
+      document.getElementById('inp-answer-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') checkNameAnswer();
+      });
+
+      document.getElementById('btn-submit-formula').addEventListener('click', checkFormulaAnswer);
+      const inpForm = document.getElementById('inp-answer-formula');
+      inpForm.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') checkFormulaAnswer();
+      });
+      inpForm.addEventListener('input', () => {
+        const v = inpForm.value.trim();
+        document.getElementById('formula-live-preview').textContent = v ? formatAsciiToPretty(v) : '—';
+      });
+
+      document.querySelectorAll('.fkey-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          inpForm.value += b.dataset.ins;
+          inpForm.focus();
+          document.getElementById('formula-live-preview').textContent = formatAsciiToPretty(inpForm.value);
+        });
+      });
+
+      document.getElementById('btn-quiz-show-hint').addEventListener('click', () => {
+        if (!state.quizCurrent) return;
+        const { cat, an } = state.quizCurrent.comp;
+        showToast(`Pista: Catión ${cat.pretty} (${cat.genitive}) + Anión ${an.pretty} (${an.name}).`, '💡');
+      });
+
+      document.getElementById('btn-quiz-skip').addEventListener('click', () => {
+        if (!state.voiceContinuous) stopVoiceListening();
+        generateNextQuizProblem();
+      });
+
+      document.getElementById('btn-quiz-next').addEventListener('click', () => {
+        if (!state.voiceContinuous) stopVoiceListening();
+        state.quizAttempt++;
+        generateNextQuizProblem();
+      });
+
+      const chkVoiceCont = document.getElementById('chk-voice-continuous');
+      if (chkVoiceCont) {
+        chkVoiceCont.addEventListener('change', (e) => {
+          state.voiceContinuous = e.target.checked;
+          if (state.recognition) state.recognition.continuous = state.voiceContinuous && !state.isAndroid;
+          if (!state.voiceContinuous && state.isListening) stopVoiceListening();
+        });
+      }
+
+      generateNextQuizProblem();
+    }
+
+    function generateNextQuizProblem() {
+      const candidates = VALID_POOL.filter(entry => {
+        if (state.quizSeenKeys.has(entry.key)) return false;
+        if (state.quizFamily === 'all') return true;
+        const c = buildCompound(entry.cat, entry.an);
+        return c.familyKey === state.quizFamily;
+      });
+
+      let pool = candidates;
+      if (pool.length === 0) {
+        state.quizSeenKeys.clear();
+        pool = VALID_POOL.filter(entry => state.quizFamily === 'all' || buildCompound(entry.cat, entry.an).familyKey === state.quizFamily);
+      }
+
+      const priorityPool = pool.filter(e => e.isPriority);
+      let chosenEntry;
+      if (priorityPool.length > 0 && Math.random() < 0.45) {
+        chosenEntry = priorityPool[Math.floor(Math.random() * priorityPool.length)];
+      } else {
+        chosenEntry = pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      state.quizSeenKeys.add(chosenEntry.key);
+      const comp = buildCompound(chosenEntry.cat, chosenEntry.an);
+
+      let askType = state.quizModePref;
+      if (askType === 'mixed') {
+        askType = Math.random() < 0.55 ? 'name' : 'formula';
+      }
+
+      state.quizCurrent = { comp, askType };
+      state.quizAnswered = false;
+      renderQuizCard();
+    }
+
+    function renderQuizCard() {
+      const { comp, askType } = state.quizCurrent;
+      resetVoicePhraseBuffer();
+      document.getElementById('quiz-prog').textContent = `Reto #${state.quizAttempt}`;
+      document.getElementById('quiz-score').textContent = `Aciertos: ${state.quizScore} / ${state.quizAnsweredCount}`;
+      document.getElementById('quiz-streak').textContent = `🔥 ${state.quizStreak}`;
+      document.getElementById('quiz-cat-pill').textContent = comp.typeLabel;
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.add('hidden');
+      document.getElementById('btn-quiz-next').classList.add('hidden');
+
+      const nameBox = document.getElementById('quiz-answer-name-box');
+      const formBox = document.getElementById('quiz-answer-formula-box');
+      const promptEl = document.getElementById('quiz-prompt-display');
+      const hintEl = document.getElementById('quiz-prompt-hint');
+      const kindPill = document.getElementById('quiz-kind-pill');
+
+      if (askType === 'name') {
+        kindPill.textContent = 'Nombrar en Sistema Stock (Escrito o Voz)';
+        kindPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30';
+        promptEl.textContent = comp.prettyFormula;
+        promptEl.className = 'font-chem text-3xl sm:text-5xl font-extrabold text-white py-3 tracking-wide break-words';
+        hintEl.textContent = 'Escribe el nombre en sistema Stock (o dicta en voz alta con el micrófono continuo).';
+        nameBox.classList.remove('hidden');
+        formBox.classList.add('hidden');
+        const inp = document.getElementById('inp-answer-name');
+        inp.value = '';
+        inp.disabled = false;
+        if (state.activeTab === 'retos' && !state.isAndroid && !state.micShouldStayOn) inp.focus();
+      } else {
+        kindPill.textContent = 'Formular a partir del Nombre Stock';
+        kindPill.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        promptEl.textContent = comp.stockName;
+        promptEl.className = 'text-2xl sm:text-4xl font-extrabold text-amber-200 py-3 capitalize';
+        hintEl.textContent = 'Escribe la fórmula química neutra correcta (ej: Fe2(SO4)3, CaCO3, H2SO4).';
+        formBox.classList.remove('hidden');
+        nameBox.classList.add('hidden');
+        const inpF = document.getElementById('inp-answer-formula');
+        inpF.value = '';
+        inpF.disabled = false;
+        document.getElementById('formula-live-preview').textContent = '—';
+        if (state.activeTab === 'retos' && !state.isAndroid) inpF.focus();
+      }
+    }
+
+    function normalizeChemicalSpeechOrText(raw) {
+      let s = (raw || '').toLowerCase().trim();
+      s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      s = s.replace(/[.,;:¿?¡!()\[\]"ºª°]/g, ' ');
+      s = s.replace(/\bcinc\b/g, 'zinc');
+      s = s.replace(/\biodo/g, 'yodo').replace(/\biod/g, 'yod');
+      s = s.replace(/\bdi\s+hidrogeno/g, 'dihidrogeno');
+      s = s.replace(/\b((?:di)?hidrogeno)\s+(?=[a-z])/g, '$1');
+      s = s.replace(/\b(per|hipo)\s+(?=[a-z])/g, '$1');
+      const numMap = {
+        'uno': '1', 'i': '1',
+        'dos': '2', 'ii': '2',
+        'tres': '3', 'iii': '3',
+        'cuatro': '4', 'iv': '4',
+        'cinco': '5', 'v': '5',
+        'seis': '6', 'vi': '6',
+        'siete': '7', 'vii': '7'
+      };
+      s = s.replace(/([a-z])(i{1,3}|iv|vi{0,2}|[1-7])$/g, '$1 $2');
+      s = s.split(/\s+/).map(tok => numMap[tok] || tok).join(' ');
+      return s.replace(/\s+/g, ' ').trim();
+    }
+
+    function checkNameAnswer() {
+      if (state.quizAnswered || !state.quizCurrent) return;
+      const rawInput = document.getElementById('inp-answer-name').value.trim();
+      if (!rawInput) {
+        showToast('Escribe o dicta el nombre del compuesto antes de comprobar.', 'ℹ️');
+        return;
+      }
+
+      const normUser = normalizeChemicalSpeechOrText(rawInput);
+      const { comp } = state.quizCurrent;
+      const isOk = comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normUser);
+
+      finalizeQuizAttempt(isOk, rawInput);
+    }
+
+    function normalizeFormulaInput(raw) {
+      let s = (raw || '').trim();
+      SUB.forEach((ch, idx) => { s = s.split(ch).join(String(idx)); });
+      return s.replace(/\s+/g, '');
+    }
+
+    function checkFormulaAnswer() {
+      if (state.quizAnswered || !state.quizCurrent) return;
+      const rawInput = document.getElementById('inp-answer-formula').value.trim();
+      if (!rawInput) {
+        showToast('Escribe la fórmula química antes de comprobar.', 'ℹ️');
+        return;
+      }
+
+      const cleanUser = normalizeFormulaInput(rawInput);
+      const { comp } = state.quizCurrent;
+      const validSet = [comp.asciiFormula, ...(comp.altAsciiFormulas || [])];
+      const isOk = validSet.some(v => v.toLowerCase() === cleanUser.toLowerCase());
+
+      finalizeQuizAttempt(isOk, formatAsciiToPretty(cleanUser));
+    }
+
+    function finalizeQuizAttempt(isOk, userDisplay) {
+      resetVoicePhraseBuffer();
+      state.quizAnswered = true;
+      state.quizAnsweredCount++;
+      if (isOk) { state.quizScore++; state.quizStreak++; }
+      else { state.quizStreak = 0; }
+
+      document.getElementById('quiz-score').textContent = `Aciertos: ${state.quizScore} / ${state.quizAnsweredCount}`;
+      document.getElementById('quiz-streak').textContent = `🔥 ${state.quizStreak}`;
+      document.getElementById('inp-answer-name').disabled = true;
+      document.getElementById('inp-answer-formula').disabled = true;
+      if (!state.voiceContinuous) stopVoiceListening();
+
+      const { comp } = state.quizCurrent;
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `rounded-xl p-4 text-xs sm:text-sm leading-relaxed border ${
+        isOk ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-100' : 'bg-rose-950/40 border-rose-500/40 text-rose-100'
+      }`;
+
+      const tradLine = comp.tradName !== '—' ? ` · Común/Tradicional: <em>${comp.tradName}</em>` : '';
+      fb.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <strong>${isOk ? '✅ ¡Correcto!' : '❌ No coincide.'}</strong>
+          <button onclick="speakSpanish('${comp.stockName.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-xs text-cyan-300 border border-slate-700">🔊 Escuchar</button>
+        </div>
+        <div class="mt-1">Tu respuesta: <span class="font-chem font-bold">${userDisplay}</span></div>
+        <div class="mt-1">Solución Stock: <strong class="font-chem text-emerald-300">${comp.prettyFormula}</strong> → <strong class="text-white">${comp.stockName}</strong>${tradLine}</div>
+        <div class="text-xs text-slate-300 mt-1">Descomposición: ${comp.cat.pretty} (${comp.cat.genitive}) + ${comp.an.pretty} (${comp.an.name}).</div>
+      `;
+
+      document.getElementById('btn-quiz-next').classList.remove('hidden');
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. RECONOCIMIENTO DE VOZ EN SESIÓN CONTINUA Y SÍNTESIS DE VOZ
+    // --------------------------------------------------------------------------
+    function resetVoicePhraseBuffer() {
+      clearTimeout(state.voiceSubmitTimer);
+      state.voiceSubmitTimer = null;
+      state.voiceCommittedChunks = [];
+      state.voiceCurrentRunFinalChunks = [];
+      state.voiceCurrentRunFallback = [];
+      state.voiceBaselineIndex = state.voiceLastResultsLen || 0;
+    }
+
+    function mergeTranscriptChunks(chunks) {
+      let acc = '';
+      for (const raw of chunks) {
+        const part = (raw || '').trim();
+        if (!part) continue;
+        if (!acc) {
+          acc = part;
+          continue;
+        }
+        const normAcc = acc.toLowerCase();
+        const normPart = part.toLowerCase();
+        if (normPart.startsWith(normAcc)) {
+          acc = part;
+        } else if (part.length > 2 && normAcc.endsWith(normPart)) {
+          // Evita duplicar segmentos repetidos por el motor de Android
+        } else {
+          acc += ' ' + part;
+        }
+      }
+      return acc.trim();
+    }
+
+    function updateMicUI(listening) {
+      const btnMic = document.getElementById('btn-voice-mic');
+      const micLbl = document.getElementById('mic-label');
+      const bar = document.getElementById('voice-status-bar');
+      if (!btnMic || !micLbl || !bar) return;
+
+      if (listening) {
+        btnMic.classList.add('mic-listening', 'bg-rose-500', 'text-slate-950');
+        btnMic.classList.remove('bg-rose-500/20', 'text-rose-200');
+        micLbl.textContent = state.voiceContinuous ? '🛑 Detener micrófono' : 'Escuchando...';
+        bar.classList.remove('hidden');
+      } else {
+        btnMic.classList.remove('mic-listening', 'bg-rose-500', 'text-slate-950');
+        btnMic.classList.add('bg-rose-500/20', 'text-rose-200');
+        micLbl.textContent = 'Dictar por voz';
+        bar.classList.add('hidden');
+      }
+    }
+
+    function initSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btnMic = document.getElementById('btn-voice-mic');
+      const btnStop = document.getElementById('btn-voice-stop');
+
+      if (!SpeechRec) {
+        btnMic.classList.add('opacity-50');
+        document.getElementById('voice-support-note').innerHTML =
+          '⚠️ Tu navegador actual no expone la API Web Speech (funciona en Chrome, Edge o Safari reciente). Puedes escribir tu respuesta normalmente.';
+        btnMic.addEventListener('click', () => {
+          showToast('Reconocimiento de voz no disponible en este navegador/visor. Escribe el nombre en el recuadro.', '🎙️');
+        });
+        return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = 'es-ES';
+      // En Android Chrome, continuous=true fragmenta palabras y duplica resultados; usamos false + reinicio automático en onend
+      rec.continuous = state.voiceContinuous && !state.isAndroid;
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+      state.recognition = rec;
+
+      rec.onstart = () => {
+        state.isListening = true;
+        state.voiceBaselineIndex = 0;
+        state.voiceLastResultsLen = 0;
+        state.voiceCurrentRunFinalChunks = [];
+        state.voiceCurrentRunFallback = [];
+        updateMicUI(true);
+      };
+
+      rec.onresult = (event) => {
+        if (state.isSpeakingTTS) return;
+        state.voiceLastResultsLen = event.results.length;
+
+        const currentFinalChunks = [];
+        const currentInterimChunks = [];
+        let lastFinalResultObj = null;
+
+        for (let i = state.voiceBaselineIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const txt = (res[0] && res[0].transcript) ? res[0].transcript.trim() : '';
+          if (!txt) continue;
+          if (res.isFinal) {
+            currentFinalChunks.push(txt);
+            lastFinalResultObj = res;
+          } else {
+            currentInterimChunks.push(txt);
+          }
+        }
+
+        state.voiceCurrentRunFinalChunks = currentFinalChunks;
+        state.voiceCurrentRunFallback = currentInterimChunks;
+
+        const finalMerged = mergeTranscriptChunks([...state.voiceCommittedChunks, ...currentFinalChunks]);
+        const fullPhrase = mergeTranscriptChunks([finalMerged, ...currentInterimChunks]);
+        if (!fullPhrase) return;
+
+        document.getElementById('voice-status-text').textContent = `Oído: "${fullPhrase}"`;
+
+        // Permite avanzar al siguiente reto diciendo "siguiente" / "otro" sin cerrar el micrófono
+        if (state.quizAnswered) {
+          if (lastFinalResultObj) {
+            const normCmd = normalizeChemicalSpeechOrText(fullPhrase);
+            if (/^(siguiente|otro|otra|continuar|avanzar|nuevo|pasa)\b/.test(normCmd)) {
+              resetVoicePhraseBuffer();
+              state.quizAttempt++;
+              generateNextQuizProblem();
+            }
+          }
+          return;
+        }
+
+        if (!state.quizCurrent || state.quizCurrent.askType !== 'name') return;
+
+        const inp = document.getElementById('inp-answer-name');
+        inp.value = fullPhrase;
+
+        const { comp } = state.quizCurrent;
+        const normPhrase = normalizeChemicalSpeechOrText(fullPhrase);
+        let matchedExact = comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normPhrase);
+
+        if (!matchedExact && lastFinalResultObj && currentFinalChunks.length > 0) {
+          for (let k = 0; k < lastFinalResultObj.length; k++) {
+            const altFull = mergeTranscriptChunks([
+              ...state.voiceCommittedChunks,
+              ...currentFinalChunks.slice(0, -1),
+              lastFinalResultObj[k].transcript.trim()
+            ]);
+            if (comp.acceptedNames.some(acc => normalizeChemicalSpeechOrText(acc) === normalizeChemicalSpeechOrText(altFull))) {
+              inp.value = altFull;
+              matchedExact = true;
+              break;
+            }
+          }
+        }
+
+        clearTimeout(state.voiceSubmitTimer);
+        if (matchedExact && lastFinalResultObj) {
+          // Breve pausa de cortesía por si el usuario añade un número romano (ej. hierro(II) vs hierro(III))
+          state.voiceSubmitTimer = setTimeout(() => {
+            if (!state.quizAnswered && state.quizCurrent && state.quizCurrent.askType === 'name') {
+              if (!state.voiceContinuous) stopVoiceListening();
+              checkNameAnswer();
+            }
+          }, 380);
+        } else if (finalMerged.length > 2) {
+          // Espera prudencial para acumular toda la frase si Android envía palabra a palabra
+          const waitMs = state.isAndroid ? 1400 : 950;
+          document.getElementById('voice-status-text').textContent = `Oído: "${fullPhrase}" (esperando resto de la frase...)`;
+          state.voiceSubmitTimer = setTimeout(() => {
+            if (!state.quizAnswered && state.quizCurrent && state.quizCurrent.askType === 'name') {
+              if (!state.voiceContinuous) stopVoiceListening();
+              checkNameAnswer();
+            }
+          }, waitMs);
+        }
+      };
+
+      rec.onerror = (event) => {
+        if ((event.error === 'no-speech' || event.error === 'aborted') && state.micShouldStayOn && state.voiceContinuous) {
+          return;
+        }
+        state.micShouldStayOn = false;
+        state.isListening = false;
+        updateMicUI(false);
+        const errMsg = (event.error === 'not-allowed' || event.error === 'service-not-allowed')
+          ? 'Permiso de micrófono denegado o bloqueado por el visor iframe.'
+          : `Error de micrófono (${event.error}). Puedes escribir la respuesta.`;
+        showToast(errMsg, '🎙️');
+      };
+
+      rec.onend = () => {
+        state.isListening = false;
+        if (!state.quizAnswered) {
+          const toCommit = (state.voiceCurrentRunFinalChunks && state.voiceCurrentRunFinalChunks.length)
+            ? state.voiceCurrentRunFinalChunks
+            : (state.voiceCurrentRunFallback || []);
+          if (toCommit.length > 0) {
+            state.voiceCommittedChunks = [...state.voiceCommittedChunks, ...toCommit];
+          }
+        }
+        state.voiceCurrentRunFinalChunks = [];
+        state.voiceCurrentRunFallback = [];
+        state.voiceBaselineIndex = 0;
+        state.voiceLastResultsLen = 0;
+
+        if (state.micShouldStayOn && state.voiceContinuous && state.activeTab === 'retos') {
+          setTimeout(() => {
+            if (state.micShouldStayOn && state.voiceContinuous && !state.isListening && !state.isSpeakingTTS) {
+              try {
+                rec.continuous = state.voiceContinuous && !state.isAndroid;
+                rec.start();
+              } catch (_) {
+                state.micShouldStayOn = false;
+                updateMicUI(false);
+              }
+            }
+          }, state.isAndroid ? 140 : 220);
+        } else {
+          updateMicUI(false);
+        }
+      };
+
+      btnMic.addEventListener('click', () => {
+        if (state.isListening || state.micShouldStayOn) {
+          stopVoiceListening();
+          return;
+        }
+        if (state.quizAnswered && !state.voiceContinuous) return;
+        try {
+          resetVoicePhraseBuffer();
+          rec.continuous = state.voiceContinuous && !state.isAndroid;
+          state.micShouldStayOn = state.voiceContinuous;
+          rec.start();
+        } catch (e) {
+          state.micShouldStayOn = false;
+          showToast('No se pudo iniciar el micrófono: ' + e.message, '🎙️');
+        }
+      });
+
+      btnStop.addEventListener('click', stopVoiceListening);
+    }
+
+    function stopVoiceListening() {
+      state.micShouldStayOn = false;
+      state.isListening = false;
+      clearTimeout(state.voiceSubmitTimer);
+      updateMicUI(false);
+      if (state.recognition) {
+        try { state.recognition.stop(); } catch (_) {}
+      }
+    }
+
+    function speakSpanish(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Tu navegador no soporta lectura en voz alta.', 'ℹ️');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const spoken = text
+        .replace(/\(VII\)/g, ' siete')
+        .replace(/\(VI\)/g, ' seis')
+        .replace(/\(V\)/g, ' cinco')
+        .replace(/\(IV\)/g, ' cuatro')
+        .replace(/\(III\)/g, ' tres')
+        .replace(/\(II\)/g, ' dos')
+        .replace(/\(I\)/g, ' uno');
+      const utt = new SpeechSynthesisUtterance(spoken);
+      utt.lang = 'es-ES';
+      utt.rate = 0.95;
+      state.isSpeakingTTS = true;
+      const resumeMicAfterTTS = () => {
+        setTimeout(() => {
+          state.isSpeakingTTS = false;
+          if (state.micShouldStayOn && state.voiceContinuous && !state.isListening && state.activeTab === 'retos' && state.recognition) {
+            try {
+              state.recognition.continuous = state.voiceContinuous && !state.isAndroid;
+              state.recognition.start();
+            } catch (_) {}
+          }
+        }, 350);
+      };
+      utt.onend = resumeMicAfterTTS;
+      utt.onerror = () => { state.isSpeakingTTS = false; };
+      setTimeout(() => { state.isSpeakingTTS = false; }, 4500);
+      window.speechSynthesis.speak(utt);
+    }
+  </script>
+</body>
+</html>
